@@ -9,7 +9,7 @@
  * 门槛:覆盖率 ≥ 95%
  *
  * 用法:
- *   node scripts/check-coverage.js
+ *   node scripts/check-coverage.cjs
  *
  * 退出码:
  *   0 = 通过(覆盖率 ≥ 95%)
@@ -24,7 +24,9 @@ const THRESHOLD = 0.95;
 
 function parseYamlManual(filepath) {
   const content = fs.readFileSync(filepath, "utf8");
-  const lines = content.split("\n");
+  // Git on Windows may check YAML files out with CRLF. Splitting on both line
+  // ending styles keeps the anchored parsers below platform-independent.
+  const lines = content.split(/\r?\n/);
   const items = [];
   let currentItem = null;
   let inKeywords = false;
@@ -81,7 +83,8 @@ function parseYamlManual(filepath) {
 
 function getRustTestNames() {
   try {
-    const out = execSync("cd src-tauri && cargo test --lib -- --list 2>/dev/null", {
+    const out = execSync("cargo test --lib -- --list", {
+      cwd: path.join(process.cwd(), "src-tauri"),
       encoding: "utf8",
       stdio: ["pipe", "pipe", "ignore"],
     });
