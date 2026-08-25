@@ -81,15 +81,9 @@ impl Tool for AcquireSessionTool {
             .get("client_name")
             .and_then(|v| v.as_str())
             .ok_or_else(|| RpcError::invalid_params(Some(json!("missing 'client_name'"))))?;
-        let ttl_sec = args
-            .get("ttl_sec")
-            .and_then(|v| v.as_u64())
-            .unwrap_or(60);
+        let ttl_sec = args.get("ttl_sec").and_then(|v| v.as_u64()).unwrap_or(60);
         let ttl_ms = ttl_sec.saturating_mul(1000);
-        let intent = args
-            .get("intent")
-            .and_then(|v| v.as_str())
-            .unwrap_or("");
+        let intent = args.get("intent").and_then(|v| v.as_str()).unwrap_or("");
 
         // 生成 session_id
         let session_id = Uuid::new_v4().to_string();
@@ -257,7 +251,10 @@ mod tests {
         let result = tool.call(json!({"client_name": "Claude"})).unwrap();
         assert!(result["session_id"].as_str().unwrap().len() > 0);
         assert!(result["expires_at_ms"].as_u64().unwrap() > 0);
-        assert_eq!(result["ttl_ms"], (crate::mcp::editor_mode::DEFAULT_TTL_MS as u64));
+        assert_eq!(
+            result["ttl_ms"],
+            (crate::mcp::editor_mode::DEFAULT_TTL_MS as u64)
+        );
     }
 
     #[test]
@@ -315,7 +312,9 @@ mod tests {
     fn test_heartbeat_extends_expiry() {
         let (ctx, _) = make_ctx();
         let acquire = AcquireSessionTool::new(ctx.clone());
-        let result = acquire.call(json!({"client_name": "Claude", "ttl_sec": 30})).unwrap();
+        let result = acquire
+            .call(json!({"client_name": "Claude", "ttl_sec": 30}))
+            .unwrap();
         let session_id = result["session_id"].as_str().unwrap();
 
         let hb = HeartbeatTool::new(ctx);
@@ -398,11 +397,15 @@ mod tests {
         let release = ReleaseSessionTool::new(ctx);
 
         // 1. acquire
-        let r1 = acquire.call(json!({"client_name": "Claude", "ttl_sec": 30})).unwrap();
+        let r1 = acquire
+            .call(json!({"client_name": "Claude", "ttl_sec": 30}))
+            .unwrap();
         let sid = r1["session_id"].as_str().unwrap();
 
         // 2. heartbeat
-        heartbeat.call(json!({"session_id": sid, "ttl_sec": 60})).unwrap();
+        heartbeat
+            .call(json!({"session_id": sid, "ttl_sec": 60}))
+            .unwrap();
 
         // 3. release
         release.call(json!({"session_id": sid})).unwrap();
@@ -421,6 +424,9 @@ mod tests {
             Box::new(ReleaseSessionTool::new(ctx)),
         ];
         let names: Vec<&str> = tools.iter().map(|t| t.name()).collect();
-        assert_eq!(names, vec!["acquire_session", "heartbeat", "release_session"]);
+        assert_eq!(
+            names,
+            vec!["acquire_session", "heartbeat", "release_session"]
+        );
     }
 }

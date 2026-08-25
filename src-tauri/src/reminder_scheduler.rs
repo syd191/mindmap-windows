@@ -147,13 +147,8 @@ pub(crate) fn compute_next_trigger(r: &Reminder, now: DateTime<Local>) -> Option
             let parts: Vec<&str> = time_str.split(':').collect();
             let hour: u32 = parts.first().and_then(|s| s.parse().ok()).unwrap_or(9);
             let min: u32 = parts.get(1).and_then(|s| s.parse().ok()).unwrap_or(0);
-            let next = now
-                .date_naive()
-                .succ_opt()?
-                .and_hms_opt(hour, min, 0)?;
-            let next_local = Local
-                .from_local_datetime(&next)
-                .latest()?;
+            let next = now.date_naive().succ_opt()?.and_hms_opt(hour, min, 0)?;
+            let next_local = Local.from_local_datetime(&next).latest()?;
             Some(next_local.format("%Y-%m-%dT%H:%M:%S").to_string())
         }
         "interval" => {
@@ -206,7 +201,9 @@ mod tests {
     }
 
     fn now_at(year: i32, month: u32, day: u32, hour: u32, min: u32, sec: u32) -> DateTime<Local> {
-        Local.with_ymd_and_hms(year, month, day, hour, min, sec).unwrap()
+        Local
+            .with_ymd_and_hms(year, month, day, hour, min, sec)
+            .unwrap()
     }
 
     // === Bug1(7022507)回归:should_fire_reminder 优先 next_trigger_at ===
@@ -217,11 +214,14 @@ mod tests {
         // next_trigger_at 是今天 09:00(已更新过)
         // now 是今天 09:30 → 应触发
         let r = make_reminder(
-            "2026-08-03T09:00:00", // 昨天 trigger_at(过时)
+            "2026-08-03T09:00:00",       // 昨天 trigger_at(过时)
             Some("2026-08-04T09:00:00"), // 今天 next_trigger_at
         );
         let now = now_at(2026, 8, 4, 9, 30, 0);
-        assert!(should_fire_reminder(&r, now), "now >= next_trigger_at 应触发");
+        assert!(
+            should_fire_reminder(&r, now),
+            "now >= next_trigger_at 应触发"
+        );
     }
 
     #[test]
@@ -229,7 +229,7 @@ mod tests {
         // 关键验证:即使 trigger_at 在未来,只要 next_trigger_at <= now 也触发
         // 这正是 Bug1 修复的核心 — 不能 fallback 到 trigger_at
         let r = make_reminder(
-            "2026-08-10T09:00:00", // trigger_at 在未来(假设配错了)
+            "2026-08-10T09:00:00",       // trigger_at 在未来(假设配错了)
             Some("2026-08-04T09:00:00"), // next_trigger_at 已到
         );
         let now = now_at(2026, 8, 4, 9, 30, 0);

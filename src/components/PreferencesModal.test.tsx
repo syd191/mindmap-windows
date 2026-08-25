@@ -5,9 +5,9 @@ import PreferencesView from "./PreferencesModal";
 import { makeConfig } from "../test/helpers";
 
 // 独立窗口依赖 mock
-const destroyMock = vi.fn().mockResolvedValue(undefined);
+const hideMock = vi.fn().mockResolvedValue(undefined);
 vi.mock("@tauri-apps/api/window", () => ({
-  getCurrentWindow: () => ({ destroy: destroyMock }),
+  getCurrentWindow: () => ({ hide: hideMock }),
 }));
 const emitMock = vi.fn().mockResolvedValue(undefined);
 vi.mock("@tauri-apps/api/event", () => ({
@@ -17,7 +17,7 @@ vi.mock("@tauri-apps/api/event", () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  destroyMock.mockResolvedValue(undefined);
+  hideMock.mockResolvedValue(undefined);
   emitMock.mockResolvedValue(undefined);
   vi.mocked(invoke).mockClear();
 });
@@ -68,13 +68,13 @@ describe("FE-PREFS: 偏好设置(独立窗口视图)", () => {
   it("FE-PREFS-05: 点击取消关闭窗口(destroy)", async () => {
     await renderView();
     fireEvent.click(screen.getByText("取消"));
-    await waitFor(() => expect(destroyMock).toHaveBeenCalled());
+    await waitFor(() => expect(hideMock).toHaveBeenCalled());
   });
 
   it("FE-PREFS-06: Esc 关闭窗口(escape-routes)", async () => {
     await renderView();
     fireEvent.keyDown(document, { key: "Escape" });
-    await waitFor(() => expect(destroyMock).toHaveBeenCalled());
+    await waitFor(() => expect(hideMock).toHaveBeenCalled());
   });
 
   it("FE-PREFS-08: 保存触发 invoke save_config_command", async () => {
@@ -99,7 +99,7 @@ describe("FE-PREFS: 偏好设置(独立窗口视图)", () => {
     fireEvent.click(screen.getByText("保存"));
     await waitFor(() => {
       expect(emitMock).toHaveBeenCalledWith("prefs-updated");
-      expect(destroyMock).toHaveBeenCalled();
+      expect(hideMock).toHaveBeenCalled();
     });
   });
 

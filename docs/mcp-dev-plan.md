@@ -124,7 +124,7 @@ main (受保护,稳定线,始终可发布的稳定版本)
    git checkout main
    git tag v0.2.0-mcp
    git push origin v0.2.0-mcp
-   # 创建 GitHub Release v0.2.0(带新 .dmg)
+   # 创建 GitHub Release v0.2.0（带 Windows 安装包）
 ```
 
 ### 1.4 同步 main(如需)
@@ -340,7 +340,7 @@ LLM 下次操作失败
 #### L8:undo 链路(Phase 3)
 ```
 LLM 会话期间 zundo pause → N 次操作 → 会话结束 resume → 
-用户按 Cmd+Z 一次撤销整段
+用户按 Ctrl+Z 一次撤销整段
 ```
 - Happy:整个会话作为 1 个 undo 单元
 - Edge:pause 期间 app 崩溃、会话超时未正常 release
@@ -536,7 +536,7 @@ branch_coverage: 0.80 # 辅助
 - [ ] L3-L7 链路 E2E 测试通过(acquire/写/心跳/超时/接管)
 - [ ] 用户场景测试:Claude 在 60s 内生成 10-20 节点的思维导图
 - [ ] 用户能一键接管
-- [ ] Cmd+Z 一次撤销单次操作(undo 整合在 Phase 3,这里只保证单次撤销工作)
+- [ ] Ctrl+Z 一次撤销单次操作(undo 整合在 Phase 3,这里只保证单次撤销工作)
 - [ ] 互斥锁压力测试(10 并发 acquire 只成功 1 个)
 - [ ] TTL 超时准确(±2s)
 - [ ] 在 `feature/mcp-server` 分支上打 tag:`git tag mcp-phase-2`
@@ -555,7 +555,7 @@ branch_coverage: 0.80 # 辅助
 - [ ] 全量测试 + Phase 3 新增 ≥ 30 个测试全过
 - [ ] 功能点覆盖率(全部 30 个)= 100%
 - [ ] L8 undo 链路 E2E 测试通过
-- [ ] 整段 undo 工作(LLM 会话 5 次操作,Cmd+Z 一次全撤)
+- [ ] 整段 undo 工作(LLM 会话 5 次操作,Ctrl+Z 一次全撤)
 - [ ] 3 个 Prompts 模板都能用
 - [ ] attach_file tool 跟现有 attach_file_to_node 行为一致
 - [ ] 设置面板能切换 MCP 开关 + 改端口
@@ -563,7 +563,7 @@ branch_coverage: 0.80 # 辅助
 - [ ] 开 PR `feature/mcp-server` → `main`,CI 全绿 + code review 通过
 - [ ] squash merge 到 main
 - [ ] 在 main 上打 tag:`git tag v0.2.0-mcp`
-- [ ] GitHub Release v0.2.0 发布(带新图标 .dmg + MCP 功能)
+- [ ] GitHub Release v0.2.0 发布（带 Windows 安装包 + MCP 功能）
 
 **No-Go 信号**:
 - ❌ 真实用户 1-2 次就不用(产品价值假设失败)
@@ -588,7 +588,7 @@ on:
 
 jobs:
   frontend-test:
-    runs-on: macos-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -598,7 +598,7 @@ jobs:
       - run: npx covdir merge --threshold 0.95
   
   rust-test:
-    runs-on: macos-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -606,7 +606,7 @@ jobs:
       - run: cd src-tauri && cargo tarpaulin --out lcov --threshold 95
   
   e2e-test:
-    runs-on: macos-latest
+    runs-on: windows-latest
     needs: [frontend-test, rust-test]
     steps:
       - uses: actions/checkout@v4

@@ -20,7 +20,11 @@ struct TestDir {
 
 impl TestDir {
     fn new(label: &str) -> Self {
-        let guard = TEST_LOCK.lock().unwrap();
+        // A failed assertion should not make every remaining test fail with a
+        // poisoned-lock error; each test owns and cleans up its own directory.
+        let guard = TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let mut p = std::env::temp_dir();
         p.push(format!(
             "mindmap-int-{}-{}-{}",
@@ -210,9 +214,14 @@ fn int_update_last_dirs_persists() {
 #[test]
 fn int_path_exists_works() {
     let _td = TestDir::new("path_exists");
-    let exists = commands::path_exists("/tmp".into());
+    let exists = commands::path_exists(std::env::temp_dir().to_string_lossy().into());
     assert!(exists);
-    let not_exists = commands::path_exists("/nonexistent-xxx-yyy-zzz".into());
+    let not_exists = commands::path_exists(
+        _td.path
+            .join("nonexistent-xxx-yyy-zzz")
+            .to_string_lossy()
+            .into(),
+    );
     assert!(!not_exists);
 }
 

@@ -281,10 +281,7 @@ mod tests {
     fn export_nested() {
         let c = make_content(make_node_with(
             "根",
-            vec![make_node_with(
-                "子1",
-                vec![MNode::new("孙1")],
-            )],
+            vec![make_node_with("子1", vec![MNode::new("孙1")])],
         ));
         let opml = export_opml(&c);
         assert!(opml.contains("<outline text=\"子1\">"));
@@ -420,18 +417,9 @@ mod tests {
         let original = make_content(make_node_with(
             "学习计划",
             vec![
-                make_node_with(
-                    "React",
-                    vec![MNode::new("Hooks"), MNode::new("Perf")],
-                ),
+                make_node_with("React", vec![MNode::new("Hooks"), MNode::new("Perf")]),
                 Node::new("Vue"),
-                make_node_with(
-                    "项目",
-                    vec![make_node_with(
-                        "v1",
-                        vec![MNode::new("上线")],
-                    )],
-                ),
+                make_node_with("项目", vec![make_node_with("v1", vec![MNode::new("上线")])]),
             ],
         ));
         let opml = export_opml(&original);
@@ -440,6 +428,9 @@ mod tests {
         assert_eq!(restored.root.children.len(), 3);
         assert_eq!(restored.root.children[0].topic, "React");
         assert_eq!(restored.root.children[0].children.len(), 2);
-        assert_eq!(restored.root.children[2].children[0].children[0].topic, "上线");
+        assert_eq!(
+            restored.root.children[2].children[0].children[0].topic,
+            "上线"
+        );
     }
 }

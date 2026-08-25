@@ -44,10 +44,7 @@ pub fn init() -> Result<()> {
     let now = Utc::now();
     let filename = format!("session-{}.jsonl", now.format("%Y%m%d-%H%M%S-%3f"));
     let path = dir.join(filename);
-    let file = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&path)?;
+    let file = OpenOptions::new().create(true).append(true).open(&path)?;
 
     let mut guard = LOG_FILE
         .lock()
@@ -83,10 +80,9 @@ mod tests {
     fn lock_for_test() -> std::sync::MutexGuard<'static, ()> {
         // SAFETY: 测试间没有 'static 数据依赖，guard 在测试函数返回时正常 drop
         unsafe {
-            std::mem::transmute::<
-                std::sync::MutexGuard<'_, ()>,
-                std::sync::MutexGuard<'static, ()>,
-            >(TEST_LOCK.lock().unwrap())
+            std::mem::transmute::<std::sync::MutexGuard<'_, ()>, std::sync::MutexGuard<'static, ()>>(
+                TEST_LOCK.lock().unwrap(),
+            )
         }
     }
 
@@ -237,8 +233,7 @@ mod tests {
             if line.is_empty() {
                 continue;
             }
-            let _: serde_json::Value = serde_json::from_str(line)
-                .expect("每行必须是合法 JSON");
+            let _: serde_json::Value = serde_json::from_str(line).expect("每行必须是合法 JSON");
         }
         let first_line = content.lines().next().unwrap();
         let parsed: serde_json::Value = serde_json::from_str(first_line).unwrap();

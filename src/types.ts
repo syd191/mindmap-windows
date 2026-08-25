@@ -84,7 +84,6 @@ export interface UiPrefs {
   /** 节点默认文字颜色(不填=跟随主题) */
   font_color?: string;
   show_minimap: boolean;
-  show_toolbar: boolean;
 }
 
 export interface ReminderPrefs {

@@ -27,7 +27,13 @@ impl McpStateMirror {
     }
 
     /// 前端推送状态(每次 store 变化触发)
-    pub fn update(&self, content: Option<Content>, file_path: Option<String>, reminders: Vec<Reminder>, edit_state: EditState) {
+    pub fn update(
+        &self,
+        content: Option<Content>,
+        file_path: Option<String>,
+        reminders: Vec<Reminder>,
+        edit_state: EditState,
+    ) {
         let mut inner = self.inner.lock().unwrap();
         inner.content = content;
         inner.file_path = file_path;
@@ -146,11 +152,16 @@ mod tests {
             },
         );
         // 清空
-        m.update(None, None, vec![], EditState {
-            editor: "idle".to_string(),
-            session: None,
-            file_path: None,
-        });
+        m.update(
+            None,
+            None,
+            vec![],
+            EditState {
+                editor: "idle".to_string(),
+                session: None,
+                file_path: None,
+            },
+        );
         assert!(m.current_content().is_none());
         assert!(m.current_file_path().is_none());
     }

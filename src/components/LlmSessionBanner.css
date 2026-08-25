@@ -1,6 +1,6 @@
 .llm-banner {
   position: fixed;
-  top: 38px; /* 工具栏下方 */
+  top: 12px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 1000;
@@ -8,12 +8,12 @@
   align-items: center;
   gap: 10px;
   padding: 8px 16px;
-  border-radius: 20px;
-  background: linear-gradient(90deg, #4c1d95 0%, #1e3a8a 100%);
+  border-radius: var(--radius-m);
+  background: #29345a;
   color: white;
   font-size: 13px;
-  box-shadow: 0 4px 12px rgba(76, 29, 149, 0.4);
-  border: 1px solid rgba(167, 139, 250, 0.5);
+  box-shadow: var(--e2);
+  border: 1px solid #46558a;
 }
 
 .llm-banner-icon {
@@ -33,10 +33,10 @@
 .llm-banner-takeover {
   margin-left: 8px;
   padding: 4px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid #6473a5;
+  background: #3a4774;
   color: white;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   cursor: pointer;
   font-size: 12px;
   font-weight: 500;
@@ -44,8 +44,8 @@
 }
 
 .llm-banner-takeover:hover {
-  background: rgba(255, 255, 255, 0.3);
-  border-color: white;
+  background: #4a598d;
+  border-color: #8795c4;
 }
 
 .llm-banner-takeover:active {
@@ -57,7 +57,7 @@
   padding: 4px 8px;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.6);
+  color: #c1c9e0;
   cursor: pointer;
   font-size: 14px;
   border-radius: 4px;
@@ -65,7 +65,7 @@
 }
 
 .llm-banner-close:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: #3a4774;
   color: white;
 }
 
@@ -83,8 +83,8 @@
 
 /* 紧急状态:剩余 ≤ 10s */
 .llm-banner-urgent {
-  background: linear-gradient(90deg, #7f1d1d 0%, #b45309 100%);
-  border-color: rgba(252, 165, 165, 0.6);
+  background: #7f2d24;
+  border-color: #d67272;
   animation: llm-flash 0.8s ease-in-out infinite;
 }
 

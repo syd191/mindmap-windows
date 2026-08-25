@@ -57,7 +57,10 @@ async fn mcp_batch_endpoint(
     State(state): State<AppState>,
     Json(reqs): Json<Vec<Request>>,
 ) -> Result<Json<Vec<Response>>, (StatusCode, String)> {
-    let resps: Vec<Response> = reqs.iter().map(|r| state.server.handle_request(r)).collect();
+    let resps: Vec<Response> = reqs
+        .iter()
+        .map(|r| state.server.handle_request(r))
+        .collect();
     Ok(Json(resps))
 }
 
@@ -85,10 +88,7 @@ pub fn build_router(state: AppState) -> Router {
 ///
 /// 设计:JoinHandle 不带 graceful shutdown,
 /// server 跟随 app 进程生命周期(进程退出时自动结束)。
-pub async fn start_server(
-    addr: &str,
-    state: AppState,
-) -> Result<McpHttpHandle, std::io::Error> {
+pub async fn start_server(addr: &str, state: AppState) -> Result<McpHttpHandle, std::io::Error> {
     let router = build_router(state);
     let listener = tokio::net::TcpListener::bind(addr).await?;
 
@@ -134,7 +134,9 @@ mod tests {
         }
         let mut s = McpServer::new("test", "1.0");
         s.register_tool(Box::new(EchoTool));
-        AppState { server: Arc::new(s) }
+        AppState {
+            server: Arc::new(s),
+        }
     }
 
     // --- F-P1-02 / 路由层:health ---
@@ -177,7 +179,9 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(resp.status(), StatusCode::OK);
-        let body_bytes = axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+        let body_bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
         let resp_json: Response = serde_json::from_slice(&body_bytes).unwrap();
         assert!(resp_json.error.is_none());
         assert_eq!(
@@ -201,9 +205,14 @@ mod tests {
             )
             .await
             .unwrap();
-        let body_bytes = axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+        let body_bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
         let resp_json: Response = serde_json::from_slice(&body_bytes).unwrap();
-        let tools = resp_json.result.unwrap()["tools"].as_array().unwrap().clone();
+        let tools = resp_json.result.unwrap()["tools"]
+            .as_array()
+            .unwrap()
+            .clone();
         assert_eq!(tools.len(), 1);
         assert_eq!(tools[0]["name"], "echo");
     }
@@ -223,7 +232,9 @@ mod tests {
             )
             .await
             .unwrap();
-        let body_bytes = axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+        let body_bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
         let resp_json: Response = serde_json::from_slice(&body_bytes).unwrap();
         assert!(resp_json.error.is_none());
         assert_eq!(resp_json.result.unwrap()["isError"], false);
@@ -244,7 +255,9 @@ mod tests {
             )
             .await
             .unwrap();
-        let body_bytes = axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+        let body_bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
         let resp_json: Response = serde_json::from_slice(&body_bytes).unwrap();
         assert_eq!(resp_json.error.unwrap().code, -32601);
     }
@@ -270,7 +283,9 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(resp.status(), StatusCode::OK);
-        let body_bytes = axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+        let body_bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
         let resps: Vec<Response> = serde_json::from_slice(&body_bytes).unwrap();
         assert_eq!(resps.len(), 2);
         assert_eq!(resps[0].id, Some(json!(1)));

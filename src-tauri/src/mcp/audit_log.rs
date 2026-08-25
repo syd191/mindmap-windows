@@ -40,7 +40,11 @@ impl AuditLogger {
         // 关键:整个 open + writeln 在锁内,避免并发丢行
         let _guard = self.lock.lock().unwrap();
         let line = serde_json::to_string(&record).unwrap_or_default();
-        if let Ok(mut f) = OpenOptions::new().create(true).append(true).open(&self.path) {
+        if let Ok(mut f) = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&self.path)
+        {
             let _ = writeln!(f, "{}", line);
         }
     }
@@ -169,10 +173,7 @@ mod tests {
             record.get("payload").unwrap().get("parent_id").unwrap(),
             "root"
         );
-        assert_eq!(
-            record.get("payload").unwrap().get("topic").unwrap(),
-            "测试"
-        );
+        assert_eq!(record.get("payload").unwrap().get("topic").unwrap(), "测试");
     }
 
     #[test]
@@ -254,9 +255,15 @@ mod tests {
                 reason: "acquired".to_string(),
             })
             .unwrap();
-        logger.emit_llm_operation(make_op("op-1", "create_node", json!({}))).unwrap();
-        logger.emit_llm_operation(make_op("op-2", "update_node", json!({}))).unwrap();
-        logger.emit_llm_operation(make_op("op-3", "delete_node", json!({}))).unwrap();
+        logger
+            .emit_llm_operation(make_op("op-1", "create_node", json!({})))
+            .unwrap();
+        logger
+            .emit_llm_operation(make_op("op-2", "update_node", json!({})))
+            .unwrap();
+        logger
+            .emit_llm_operation(make_op("op-3", "delete_node", json!({})))
+            .unwrap();
         logger
             .emit_session_changed(SessionChange {
                 session: None,
@@ -311,7 +318,9 @@ mod tests {
     fn test_ob025_ts_is_rfc3339_format() {
         // ts 字段必须是 RFC 3339 格式(可被 chrono 解析)
         let (logger, path, _tmp) = make_logger();
-        logger.emit_llm_operation(make_op("op-1", "create_node", json!({}))).unwrap();
+        logger
+            .emit_llm_operation(make_op("op-1", "create_node", json!({})))
+            .unwrap();
 
         let content = std::fs::read_to_string(&path).unwrap();
         let record: serde_json::Value = serde_json::from_str(content.trim()).unwrap();

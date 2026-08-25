@@ -4,16 +4,22 @@ use crate::models::{Content, Node};
 pub fn import_freemind(xml: &str) -> Result<Content> {
     let trimmed = xml.trim();
     if !trimmed.contains("<map") || !trimmed.contains("<node") {
-        return Err(AppError::InvalidFormat("不是有效的 FreeMind .mm 文件".into()));
+        return Err(AppError::InvalidFormat(
+            "不是有效的 FreeMind .mm 文件".into(),
+        ));
     }
-    let start = trimmed.find("<node")
+    let start = trimmed
+        .find("<node")
         .ok_or_else(|| AppError::InvalidFormat("缺少 node 标签".into()))?;
     let root = parse_node(&trimmed[start..])?;
     Ok(Content {
         version: "1.0.0".to_string(),
         root,
         canvas_state: crate::models::CanvasState {
-            zoom: 1.0, pan_x: 0.0, pan_y: 0.0, selected_node_id: None,
+            zoom: 1.0,
+            pan_x: 0.0,
+            pan_y: 0.0,
+            selected_node_id: None,
         },
     })
 }
@@ -77,8 +83,11 @@ fn extract_attr(xml: &str, attr: &str) -> Option<String> {
 }
 
 fn decode_xml(s: &str) -> String {
-    s.replace("&amp;", "&").replace("&lt;", "<")
-     .replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'")
+    s.replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&apos;", "'")
 }
 
 #[cfg(test)]
@@ -99,8 +108,16 @@ mod tests {
     }
     #[test]
     fn import_entities() {
-        assert_eq!(import_freemind(r#"<map><node TEXT="a &amp; b"/></map>"#).unwrap().root.topic, "a & b");
+        assert_eq!(
+            import_freemind(r#"<map><node TEXT="a &amp; b"/></map>"#)
+                .unwrap()
+                .root
+                .topic,
+            "a & b"
+        );
     }
     #[test]
-    fn import_invalid() { assert!(import_freemind("not xml").is_err()); }
+    fn import_invalid() {
+        assert!(import_freemind("not xml").is_err());
+    }
 }

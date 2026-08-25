@@ -41,8 +41,8 @@ class CDPClient {
     await this.send("Input.dispatchKeyEvent", { type: "rawKeyDown", modifiers: mods, key, code, windowsVirtualKeyCode: vk });
     await this.send("Input.dispatchKeyEvent", { type: "keyUp", modifiers: mods, key, code, windowsVirtualKeyCode: vk });
   }
-  async cmdKey(letter, code, vk, shift = false) {
-    const mod = 4 | (shift ? 8 : 0);
+  async ctrlKey(letter, code, vk, shift = false) {
+    const mod = 2 | (shift ? 8 : 0);
     await this.rawKey(letter, code, vk, mod);
   }
   async insertText(text) { await this.send("Input.insertText", { text }); }
@@ -69,7 +69,7 @@ const TAURI_MOCK = `
       default_new_file_dir: null,
       last_opened_file: null,
       window_state: { x: 100, y: 100, width: 1440, height: 900, is_maximized: false, sidebar_width: 280, sidebar_collapsed: false, active_tab: "properties" },
-      ui: { theme: "light", language: "zh-CN", font_family: "", font_size: 14, show_minimap: false, show_toolbar: true },
+      ui: { theme: "light", language: "zh-CN", font_family: "", font_size: 14, show_minimap: false },
       auto_save_interval_sec: 30,
       recent_files_max: 20,
       reminder: { sound_enabled: true, sound_file: "", default_priority: "P2", snooze_minutes: 5, show_modal_when_background: true, system_notification_enabled: true },
@@ -216,31 +216,20 @@ if (!mockOk) {
   process.exit(1);
 }
 
-// === 0. 新建 ===
-console.log("\n=== 0. 新建思维导图 ===");
-const newCreated = await c.evaluate(`(function(){
-  const btns = Array.from(document.querySelectorAll("button, [role=button]"));
-  const newBtn = btns.find(b => b.title === "新建" || b.getAttribute("aria-label") === "新建");
-  if (newBtn) { newBtn.click(); return true; }
-  return false;
-})()`);
-record("P0", "点击新建按钮", newCreated);
-await sleep(1500);
-
 const stateInit = await c.evaluate(`({
   content: !!window.__store?.getState?.().content,
   rootTopic: window.__store?.getState?.().content?.root?.topic,
   selectedNodeId: window.__store?.getState?.().selectedNodeId,
   nodeCount: window.__store?.getState?.().nodeCount,
 })`);
-record("P0-init", "content 已加载", stateInit.content, `主题=${stateInit.rootTopic}, selected=${stateInit.selectedNodeId}, count=${stateInit.nodeCount}`);
+record("P0", "默认文档已加载", stateInit.content, `主题=${stateInit.rootTopic}, selected=${stateInit.selectedNodeId}, count=${stateInit.nodeCount}`);
 
 // === A. 启动渲染 ===
 console.log("\n=== A. 启动渲染 ===");
 record("A1", "me-root 渲染", await c.evaluate(`!!document.querySelector("me-root")`));
 record("A2", "mind 实例可用", await c.evaluate(`!!window.__mind && typeof window.__mind.addChild === "function"`));
-const A3 = await c.evaluate(`document.querySelectorAll(".toolbar button, .toolbar [role=button]").length`);
-record("A3", "工具栏按钮数 >= 10", A3 >= 10, `共 ${A3} 个`);
+const A3 = await c.evaluate(`document.querySelectorAll(".toolbar").length`);
+record("A3", "无重复文件工具栏", A3 === 0, `共 ${A3} 个`);
 const A4 = await c.evaluate(`document.querySelectorAll(".sidebar-tab").length`);
 record("A4", "侧边栏 4 个 tab", A4 === 4, `共 ${A4} 个`);
 record("A5", "搜索框存在", await c.evaluate(`!!document.querySelector(".search-input, [placeholder*=搜索], [placeholder*=Search]")`));
@@ -410,15 +399,15 @@ record("D2-保留", "切换节点后 priority 保留(修复 mind-elixir selectNo
 // === E. 撤销/重做 ===
 console.log("\n=== E. 撤销/重做 ===");
 const beforeUndo = await c.evaluate(`document.querySelectorAll("me-tpc").length`);
-await c.cmdKey("z", "KeyZ", 90);
+await c.ctrlKey("z", "KeyZ", 90);
 await sleep(700);
 const afterUndo = await c.evaluate(`document.querySelectorAll("me-tpc").length`);
-record("E1", "Cmd+Z 撤销", afterUndo <= beforeUndo, `节点数 ${beforeUndo} → ${afterUndo}`);
+record("E1", "Ctrl+Z 撤销", afterUndo <= beforeUndo, `节点数 ${beforeUndo} → ${afterUndo}`);
 
-await c.cmdKey("z", "KeyZ", 90, true);
+await c.ctrlKey("z", "KeyZ", 90, true);
 await sleep(700);
 const afterRedo = await c.evaluate(`document.querySelectorAll("me-tpc").length`);
-record("E2", "Cmd+Shift+Z 重做", afterRedo >= afterUndo, `节点数 ${afterUndo} → ${afterRedo}`);
+record("E2", "Ctrl+Shift+Z 重做", afterRedo >= afterUndo, `节点数 ${afterUndo} → ${afterRedo}`);
 
 // === F. Enter 创建兄弟节点 ===
 console.log("\n=== F. Enter 创建兄弟节点 ===");

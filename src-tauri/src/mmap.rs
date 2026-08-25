@@ -2,7 +2,7 @@
 //!
 //! 架构:
 //! ```text
-//! xxx.mmap/                     ← 目录(macOS Package,Finder 显示为单文件)
+//! xxx.mmap/                     ← Windows 文件夹式文档包
 //! ├── meta.json                 ← 文件元信息
 //! ├── content.json              ← 思维导图数据(Node 树)
 //! ├── content.json.bak          ← 单份备份(每次保存时刷新)
@@ -45,7 +45,10 @@ impl MmapFile {
         let root = path.into();
         if root.exists() {
             // 已存在的目录,如果是空目录则用;否则报错
-            let is_empty = root.read_dir().map(|mut it| it.next().is_none()).unwrap_or(true);
+            let is_empty = root
+                .read_dir()
+                .map(|mut it| it.next().is_none())
+                .unwrap_or(true);
             if !is_empty {
                 return Err(AppError::InvalidFormat(format!(
                     "目标目录已存在且非空: {}",
@@ -93,7 +96,11 @@ impl MmapFile {
         let content_bytes = fs::read(&content_path)?;
         let content: Content = serde_json::from_slice(&content_bytes)?;
 
-        Ok(Self { meta, content, root })
+        Ok(Self {
+            meta,
+            content,
+            root,
+        })
     }
 
     /// 保存(原子写 content.json + 备份 + 更新 meta.json)

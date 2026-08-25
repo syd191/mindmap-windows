@@ -4,10 +4,10 @@
   bottom: 36px; /* 状态栏上方 */
   width: 280px;
   max-height: 320px;
-  background: rgba(255, 255, 255, 0.97);
-  border: 1px solid rgba(167, 139, 250, 0.4);
-  border-radius: 10px;
-  box-shadow: 0 4px 16px rgba(76, 29, 149, 0.18);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-m);
+  box-shadow: var(--e2);
   z-index: 900;
   font-size: 12px;
   overflow: hidden;
@@ -20,13 +20,13 @@
   justify-content: space-between;
   align-items: center;
   padding: 8px 12px;
-  background: linear-gradient(90deg, #4c1d95 0%, #1e3a8a 100%);
+  background: #29345a;
   color: white;
   font-weight: 600;
 }
 
 .llm-history-count {
-  background: rgba(255, 255, 255, 0.25);
+  background: #4a598d;
   padding: 1px 8px;
   border-radius: 8px;
   font-size: 11px;
@@ -46,12 +46,12 @@
   gap: 6px;
   align-items: center;
   padding: 5px 12px;
-  border-bottom: 1px solid #f3f4f6;
-  color: #374151;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-2);
 }
 
 .llm-history-item:hover {
-  background: #f9fafb;
+  background: var(--surface-hover);
 }
 
 .llm-history-item:last-child {
@@ -63,12 +63,12 @@
 }
 
 .llm-history-label {
-  color: #6b7280;
+  color: var(--text-3);
   font-size: 11px;
 }
 
 .llm-history-detail {
-  color: #111827;
+  color: var(--text-1);
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -76,7 +76,7 @@
 }
 
 .llm-history-time {
-  color: #9ca3af;
+  color: var(--text-4);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
 }
@@ -85,7 +85,7 @@
   margin-left: auto;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.6);
+  color: #c1c9e0;
   cursor: pointer;
   font-size: 12px;
   padding: 2px 6px;
@@ -94,7 +94,7 @@
 }
 
 .llm-history-close:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: #3a4774;
   color: white;
 }
 
@@ -103,13 +103,13 @@
   align-items: center;
   justify-content: space-between;
   padding: 4px 12px;
-  border-top: 1px solid #f3f4f6;
+  border-top: 1px solid var(--border);
 }
 
 .llm-history-more {
-  border: 1px solid #d1d5db;
-  background: #fff;
-  color: #6b7280;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-3);
+  color: var(--text-3);
   font-size: 11px;
   padding: 2px 10px;
   border-radius: 10px;
@@ -118,8 +118,8 @@
 }
 
 .llm-history-more:hover {
-  background: #f3f4f6;
-  color: #374151;
+  background: var(--surface-hover);
+  color: var(--text-1);
 }
 
 .llm-history-pager {
@@ -127,13 +127,13 @@
   align-items: center;
   gap: 4px;
   font-size: 11px;
-  color: #6b7280;
+  color: var(--text-3);
 }
 
 .llm-history-pager button {
-  border: 1px solid #d1d5db;
-  background: #fff;
-  color: #6b7280;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-3);
+  color: var(--text-3);
   font-size: 12px;
   width: 20px;
   height: 20px;

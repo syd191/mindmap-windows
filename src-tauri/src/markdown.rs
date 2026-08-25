@@ -41,15 +41,11 @@ fn export_node(node: &Node, depth: usize, buf: &mut String) {
 /// 从 Markdown 字符串解析为 Content
 pub fn import_markdown(md: &str) -> Result<Content> {
     if md.trim().is_empty() {
-        return Err(AppError::InvalidFormat(
-            "Markdown 为空".to_string(),
-        ));
+        return Err(AppError::InvalidFormat("Markdown 为空".to_string()));
     }
     let lines: Vec<&str> = md.lines().collect();
     if lines.is_empty() {
-        return Err(AppError::InvalidFormat(
-            "Markdown 无内容".to_string(),
-        ));
+        return Err(AppError::InvalidFormat("Markdown 无内容".to_string()));
     }
 
     // 解析所有 (depth, topic) 对
@@ -291,10 +287,7 @@ mod tests {
                         Node::new("并发模式"),
                     ],
                 ),
-                make_node_with(
-                    "Vue 进阶",
-                    vec![Node::new("Composition API")],
-                ),
+                make_node_with("Vue 进阶", vec![Node::new("Composition API")]),
                 Node::new("项目实战"),
             ],
         ));

@@ -2,6 +2,7 @@ import { toPng } from "html-to-image";
 import { invoke } from "@tauri-apps/api/core";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { useMindMapStore } from "../store";
+import { joinPath, parentDirectory, safeFileName } from "../utils/pathUtils";
 
 /**
  * 导出当前思维导图为 PNG。
@@ -46,10 +47,8 @@ export async function exportPng(
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 
   // 选保存位置
-  const defaultName = `${state.content.root.topic || "思维导图"}.png`;
-  const defaultPath = state.config?.last_export_dir
-    ? `${state.config.last_export_dir}/${defaultName}`
-    : defaultName;
+  const defaultName = `${safeFileName(state.content.root.topic)}.png`;
+  const defaultPath = joinPath(state.config?.last_export_dir, defaultName);
 
   const filePath = await saveDialog({
     defaultPath,
@@ -64,7 +63,7 @@ export async function exportPng(
   });
 
   // 更新 last_export_dir
-  const dir = filePath.split("/").slice(0, -1).join("/");
+  const dir = parentDirectory(filePath);
   if (dir) {
     await invoke("update_last_dirs", {
       openDir: null,

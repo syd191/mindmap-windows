@@ -4,7 +4,7 @@
   overflow: hidden;
   background: transparent;
   min-width: 0;
-  border-radius: var(--radius-m);
+  border-radius: 0;
 }
 
 /* 外层 wrapper：撑满父容器，固定布局（mind-elixir 不会修改这层） */
@@ -12,6 +12,12 @@
   position: absolute;
   inset: 0;
   z-index: 2;
+}
+
+/* Mind Elixir 在 null 数据下仍会生成一个默认根节点；空白态不让它透在提示文案上。 */
+.mind-elixir-wrap.is-empty {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* 关键：mind-elixir 5.x 的 click handler 用 ne(target) 检查 target.tagName === 'ME-TPC'。
@@ -48,14 +54,13 @@
 .canvas-empty {
   position: absolute;
   inset: 0;
-  z-index: 1; /* 在 mind-elixir 之下：mind-elixir 渲染节点后自动覆盖此 overlay */
+  z-index: 3;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   pointer-events: none;
   color: #888;
-  /* 无背景：让 mind-elixir 容器（z-index 更高）显示时自然遮盖 */
 }
 
 .empty-icon {
@@ -75,35 +80,35 @@
 }
 
 /* 统一 mind-elixir 浮动工具栏图标大小（避免视觉不一致） */
-/* 注：toolBar 已禁用（构造时 toolBar:false），此规则保留防御 */
+/* 内置浮动栏已禁用；此规则用于防御第三方库回归。 */
 .mind-elixir-inner .mind-elixir-toolbar {
   display: none !important;
 }
 
 /* === 方案 R 拖动视觉:source 不动 + placeholder 占位 + 纵向让位 + A→placeholder 连接虚线 === */
 
-/* 被拖动的 source 节点:留原位 + 蓝色边框高亮(不动 DOM,确保可 click/选中) */
+/* 被拖动的 source 节点:留原位 + 全局强调色边框高亮。 */
 .mind-elixir-inner .drag-source {
-  outline: 2px solid #4dc4ff !important;
+  outline: 2px solid var(--accent) !important;
   outline-offset: 3px;
   border-radius: 6px;
   box-shadow:
-    0 0 0 4px rgba(77, 196, 255, 0.25),
-    0 6px 18px rgba(77, 196, 255, 0.45) !important;
+    0 0 0 3px var(--accent-focus),
+    var(--e2) !important;
   /* ★ 方案 R 关键:不用 transform,不用 transition transform,避免反馈循环 + 抖动 */
   z-index: 5;
   position: relative;
 }
 
-/* placeholder 占位框:B 的化身(蓝色虚线方框 + 同 source 尺寸) */
+/* placeholder 占位框:B 的化身（强调色虚线方框 + 同 source 尺寸）。 */
 .mind-elixir-inner .drag-placeholder-r {
   position: absolute;
   pointer-events: none;
   z-index: 997;
-  border: 2px dashed #4dc4ff;
+  border: 2px dashed var(--accent);
   border-radius: 6px;
-  background: rgba(77, 196, 255, 0.10);
-  box-shadow: 0 0 0 1px rgba(77, 196, 255, 0.2), 0 2px 8px rgba(77, 196, 255, 0.18);
+  background: var(--accent-tint);
+  box-shadow: 0 0 0 1px var(--accent-focus), var(--e1);
   /* 短过渡让位置切换平滑(不会跟 60Hz mousemove 冲突,因为不是 transform) */
   transition: left 0.08s ease-out, top 0.08s ease-out;
 }
@@ -138,65 +143,11 @@
 
 /* 防御:drag-over 保留 */
 .mind-elixir-inner .drag-over {
-  outline: 2px dashed #4dc4ff !important;
+  outline: 2px dashed var(--accent) !important;
   outline-offset: 4px;
 }
 
-/* 右键上下文菜单 */
-.ctx-menu {
-  position: fixed;
-  z-index: 10000;
-  min-width: 180px;
-  background: #ffffff;
-  border: 1px solid #e0e0e0;
-  border-radius: 6px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-  padding: 4px 0;
-  font-size: 13px;
-  user-select: none;
-}
-.ctx-menu-item {
-  padding: 6px 16px;
-  cursor: pointer;
-  color: #333;
-}
-.ctx-menu-item:hover {
-  background: #f0f7ff;
-}
-.ctx-menu-item.ctx-disabled {
-  color: #bbb;
-  cursor: default;
-}
-.ctx-menu-item.ctx-disabled:hover {
-  background: none;
-}
-.ctx-menu-divider {
-  height: 1px;
-  background: #eee;
-  margin: 4px 0;
-}
-
-/* 深色主题：覆盖 mind-elixir CSS 变量 */
-.mind-elixir-inner.dark-theme .map-container {
-  --bgcolor: #1a1a2e;
-  --color: #e0e0e0;
-  --main-bgcolor: #16213e;
-  --main-color: #e0e0e0;
-  --main-bgcolor-transparent: rgba(22, 33, 62, 0.8);
-  --root-bgcolor: #0f3460;
-  --root-color: #ffffff;
-  --root-border-color: rgba(255, 255, 255, 0.2);
-  --panel-bgcolor: #16213e;
-  --panel-color: #e0e0e0;
-  --panel-border-color: #333;
-  --selected: #4dc4ff;
-  background-color: var(--bgcolor);
-}
-.mind-elixir-inner.dark-theme {
-  background: #1a1a2e;
-}
-
-/* === 优先级视觉标记:左侧彩条(P0 发光),与玻璃七层共存 === */
+/* === 优先级视觉标记:左侧彩条（P0 发光）=== */
 .mind-elixir-inner me-tpc.priority-p0 {
   box-shadow: inset 3px 0 0 var(--p0), 0 0 14px rgba(255, 92, 92, 0.45), var(--e1) !important;
 }
@@ -271,14 +222,14 @@
   position: absolute !important;
   right: 2px !important;
   bottom: 2px !important;
-  background: rgba(255, 255, 255, 0.95) !important;
+  background: #ffffff !important;
   color: var(--attached-type-color, #6b7280) !important;
   font-size: 10px !important;
   font-weight: 700 !important;
   padding: 1px 4px !important;
   border-radius: 2px !important;
   border: 1px solid var(--attached-type-color, #6b7280) !important;
-  font-family: -apple-system, system-ui, sans-serif !important;
+  font-family: "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif !important;
   letter-spacing: 0.3px !important;
   pointer-events: none !important;
   line-height: 1.2 !important;
@@ -341,25 +292,21 @@
 }
 
 
-/* ============================================================
-   画布毛玻璃设计(深色舞台 + 节点七层玻璃)
-   ============================================================ */
-
-/* mind-elixir 变量接管:默认即深色(dark-theme class 与之幂等) */
+/* Windows 实色画布。 */
 .mind-elixir-inner .map-container,
 .mind-elixir-inner.dark-theme .map-container {
   --bgcolor: transparent;
-  --color: #f2f4f7;
-  --main-bgcolor: rgba(255, 255, 255, 0.06);
-  --main-color: #f2f4f7;
-  --main-bgcolor-transparent: rgba(255, 255, 255, 0.04);
-  --root-bgcolor: rgba(0, 224, 127, 0.16);
-  --root-color: #f2f4f7;
-  --root-border-color: rgba(0, 232, 138, 0.45);
-  --panel-bgcolor: rgba(255, 255, 255, 0.05);
-  --panel-color: #c9ced6;
-  --panel-border-color: rgba(255, 255, 255, 0.10);
-  --selected: #00e07f;
+  --color: var(--text-1);
+  --main-bgcolor: var(--node-bg);
+  --main-color: var(--text-1);
+  --main-bgcolor-transparent: var(--node-bg);
+  --root-bgcolor: var(--node-root-bg);
+  --root-color: var(--text-1);
+  --root-border-color: var(--accent);
+  --panel-bgcolor: var(--surface-2);
+  --panel-color: var(--text-2);
+  --panel-border-color: var(--border);
+  --selected: var(--accent);
   background-color: transparent;
 }
 .mind-elixir-inner,
@@ -367,81 +314,68 @@
   background: transparent;
 }
 
-/* 节点(me-tpc)七层玻璃卡 */
+/* 节点 */
 .mind-elixir-inner me-tpc {
   position: relative;
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0) 22%),
-    var(--noise),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.04) 100%) !important;
-  background-color: transparent !important;
-  backdrop-filter: blur(12px) saturate(140%);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.13) !important;
-  border-radius: 12px !important;
-  box-shadow: var(--e1), var(--glass-highlight) !important;
+  background: var(--node-bg) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 6px !important;
+  box-shadow: var(--e1) !important;
   font-size: var(--node-font-size, 13px) !important;
   font-family: var(--node-font-family, inherit) !important;
-  color: var(--node-color, #f2f4f7) !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  color: var(--node-color, var(--text-1)) !important;
+  text-shadow: none;
   transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
 }
 .mind-elixir-inner me-tpc:hover {
-  border-color: rgba(255, 255, 255, 0.30) !important;
+  border-color: var(--text-3) !important;
 }
-/* 选中态:绿描边 + 发光 + 提升一层 */
 .mind-elixir-inner me-tpc.selected {
-  border-color: rgba(0, 224, 127, 0.70) !important;
-  box-shadow: 0 0 30px rgba(0, 224, 127, 0.30), 0 6px 14px rgba(0,0,0,0.34), 0 22px 52px rgba(0,0,0,0.38), var(--glass-highlight) !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 1px var(--accent), var(--e1) !important;
 }
-/* 根节点:绿色渐变强调卡(L7 内部径向发光) */
 .mind-elixir-inner me-root > me-tpc,
 .mind-elixir-inner me-tpc.me-root-topic {
-  background-image:
-    radial-gradient(ellipse 80% 90% at 30% 0%, rgba(0, 232, 138, 0.20) 0%, rgba(0, 232, 138, 0) 65%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 18%),
-    var(--noise),
-    linear-gradient(145deg, rgba(74, 222, 128, 0.22) 0%, rgba(0, 224, 127, 0.09) 45%, rgba(255, 255, 255, 0.04) 100%) !important;
-  border: 1px solid rgba(0, 232, 138, 0.45) !important;
-  border-radius: 16px !important;
-  box-shadow: 0 0 46px rgba(0, 232, 138, 0.26), 0 6px 16px rgba(0, 0, 0, 0.38), 0 28px 64px rgba(0, 0, 0, 0.42), var(--glass-highlight) !important;
+  background: var(--node-root-bg) !important;
+  border: 1px solid var(--accent) !important;
+  border-radius: 6px !important;
+  box-shadow: 0 0 0 1px rgba(49, 196, 141, 0.22), var(--e1) !important;
   font-weight: 600;
 }
 
 /* 连线:提亮为白系半透明 */
 .mind-elixir-inner .map-canvas svg path {
-  stroke: rgba(255, 255, 255, 0.18) !important;
+  stroke: var(--connection) !important;
 }
 
-/* 编辑框(#input-box):深色玻璃 */
+/* 编辑框 */
 .mind-elixir-inner #input-box {
   font-size: var(--node-font-size, 13px) !important;
   font-family: var(--node-font-family, inherit) !important;
-  color: var(--node-color, #f2f4f7) !important;
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0) 20%),
-    var(--noise),
-    linear-gradient(180deg, rgba(28, 32, 42, 0.96) 0%, rgba(22, 25, 32, 0.96) 100%) !important;
-  color: #f2f4f7 !important;
-  border: 1px solid rgba(0, 224, 127, 0.45) !important;
-  border-radius: 12px !important;
-  box-shadow: 0 0 24px rgba(0, 224, 127, 0.20), var(--e2) !important;
+  color: var(--node-color, var(--text-1)) !important;
+  background: var(--node-editor-bg) !important;
+  border: 1px solid var(--accent) !important;
+  border-radius: 6px !important;
+  box-shadow: 0 0 0 2px rgba(49, 196, 141, 0.22) !important;
   outline: none !important;
 }
 
-/* 右键菜单:玻璃浮层七层 */
+/* 右键菜单 */
 .ctx-menu {
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0) 18%),
-    var(--noise),
-    linear-gradient(180deg, rgba(34, 38, 48, 0.92) 0%, rgba(24, 27, 35, 0.92) 100%);
-  backdrop-filter: var(--blur-float);
-  -webkit-backdrop-filter: var(--blur-float);
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  border-radius: var(--radius-m);
-  box-shadow: var(--e3), var(--glass-highlight);
+  position: fixed;
+  z-index: 10000;
+  min-width: 180px;
+  padding: 4px 0;
+  background: var(--menu-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  box-shadow: var(--e2);
+  font-size: 13px;
+  user-select: none;
 }
 .ctx-menu-item {
+  padding: 6px 16px;
+  cursor: pointer;
   color: var(--text-2);
   border-radius: var(--radius-s);
   margin: 0 4px;
@@ -452,9 +386,14 @@
 }
 .ctx-menu-item.ctx-disabled {
   color: var(--text-4);
+  cursor: default;
+}
+.ctx-menu-item.ctx-disabled:hover {
+  background: none;
 }
 .ctx-menu-divider {
-  background: var(--glass-border-soft);
+  height: 1px;
+  background: var(--border);
   margin: 4px 8px;
 }
 
@@ -463,66 +402,31 @@
   color: var(--text-3);
 }
 
-/* 拖动视觉:统一 accent 绿(与全局唯一交互强调色一致) */
-.mind-elixir-inner .drag-source {
-  outline: 2px solid var(--accent) !important;
-  box-shadow:
-    0 0 0 4px rgba(0, 224, 127, 0.22),
-    0 6px 18px rgba(0, 224, 127, 0.40) !important;
-}
-.mind-elixir-inner .drag-placeholder-r {
-  border: 2px dashed var(--accent);
-  background: rgba(0, 224, 127, 0.10);
-  box-shadow: 0 0 0 1px rgba(0, 224, 127, 0.2), 0 2px 8px rgba(0, 224, 127, 0.18);
-}
-.mind-elixir-inner .drag-over {
-  outline: 2px dashed var(--accent) !important;
-}
-
 /* 附件渲染与角标:深色适配 */
 .attached-render {
-  background: rgba(13, 15, 22, 0.45) !important;
+  background: var(--node-attachment-bg) !important;
 }
 .attached-ext-tag {
-  background: rgba(13, 15, 22, 0.85) !important;
+  background: var(--node-attachment-tag-bg) !important;
   color: var(--attached-type-color, #8a919c) !important;
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  .mind-elixir-inner me-tpc,
-  .mind-elixir-inner #input-box {
-  font-size: var(--node-font-size, 13px) !important;
-  font-family: var(--node-font-family, inherit) !important;
-  color: var(--node-color, #f2f4f7) !important;
-    background-image: none !important;
-    background-color: #1c1f26 !important;
-    backdrop-filter: none; -webkit-backdrop-filter: none;
-  }
-  .ctx-menu {
-    background-image: none;
-    background-color: #1a1d24;
-    backdrop-filter: none; -webkit-backdrop-filter: none;
-  }
-}
-
-/* 附件类型图标徽章:玻璃容器衬托(与侧栏 file-type-badge 同构) */
+/* 附件类型图标徽章 */
 .attached-icon-badge {
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 12px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 10px;
-  box-shadow: var(--glass-highlight), 0 2px 8px rgba(0, 0, 0, 0.28);
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
 }
 
-/* 缩略图 fallback 图标:玻璃底衬托(真实缩略图不加) */
+/* 缩略图 fallback 图标 */
 img.attached-fallback {
   padding: 12px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 10px;
-  box-shadow: var(--glass-highlight), 0 2px 8px rgba(0, 0, 0, 0.28);
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
   width: 52px; height: 52px;
 }

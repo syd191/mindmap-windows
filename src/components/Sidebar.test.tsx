@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { useMindMapStore } from "../store";
 import Sidebar from "./Sidebar";
@@ -76,5 +76,42 @@ describe("FE-SIDEBAR: 宽度", () => {
     const { container } = render(<Sidebar />);
     const sidebar = container.querySelector(".sidebar") as HTMLElement;
     expect(sidebar.style.width).toBe("350px");
+  });
+});
+
+describe("FE-SIDEBAR: Windows 节点搜索", () => {
+  function renderSearch(overrides: Record<string, unknown> = {}) {
+    const search = {
+      query: "",
+      onChange: vi.fn(),
+      onNext: vi.fn(),
+      resultCount: 0,
+      currentIndex: 0,
+      ...overrides,
+    };
+    render(<Sidebar search={search} />);
+    return search;
+  }
+
+  it("FE-SIDEBAR-SEARCH-01: 搜索框位于侧栏而不是文件工具栏", () => {
+    renderSearch();
+    expect(screen.getByRole("textbox", { name: "搜索节点" })).toBeInTheDocument();
+  });
+
+  it("FE-SIDEBAR-SEARCH-02: 输入与回车继续搜索", () => {
+    const search = renderSearch();
+    const input = screen.getByRole("textbox", { name: "搜索节点" });
+    fireEvent.change(input, { target: { value: "计划" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(search.onChange).toHaveBeenCalledWith("计划");
+    expect(search.onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it("FE-SIDEBAR-SEARCH-03: 显示命中位置，Escape 清空", () => {
+    const search = renderSearch({ query: "计划", resultCount: 3, currentIndex: 1 });
+    const input = screen.getByRole("textbox", { name: "搜索节点" });
+    expect(screen.getByText("2/3")).toBeInTheDocument();
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(search.onChange).toHaveBeenCalledWith("");
   });
 });

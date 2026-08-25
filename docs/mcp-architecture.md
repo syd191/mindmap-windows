@@ -496,7 +496,7 @@ LLM 会话内所有操作打包成一个 undo 单元:
 - 每个操作直接改 store(不进 undo 历史)
 - 会话结束(或 TTL 到期),`temporal.resume()` + 手动记录一个 wrap state
 
-这样用户按 Cmd+Z 一次就能撤销整个 LLM 会话。
+这样用户按 Ctrl+Z 一次就能撤销整个 LLM 会话。
 
 ## 7. 数据流(典型场景)
 
@@ -517,7 +517,7 @@ LLM 会话内所有操作打包成一个 undo 单元:
 7. Claude 调若干次 create_node / update_node(每次自动续约)
 8. Claude 调 release_session → MCP emit "llm-session-changed"
 9. 前端 banner 消失,UI 解锁
-10. 用户审阅,如不满意按 Cmd+Z 一次撤销整个 LLM 会话
+10. 用户审阅,如不满意按 Ctrl+Z 一次撤销整个 LLM 会话
 ```
 
 ### 场景 B:LLM 持锁超时

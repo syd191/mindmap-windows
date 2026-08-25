@@ -365,9 +365,7 @@ mod tests {
 
         // 自动 acquire 一个 session
         let acquire = AcquireSessionTool::new(session_ctx.clone());
-        let r = acquire
-            .call(json!({"client_name": "test"}))
-            .unwrap();
+        let r = acquire.call(json!({"client_name": "test"})).unwrap();
         let session_id = r["session_id"].as_str().unwrap().to_string();
 
         let ctx = WriteToolContext::new(session_ctx);
@@ -483,7 +481,8 @@ mod tests {
     fn test_delete_node_emits() {
         let (ctx, emitter, sid) = make_ctx();
         let tool = DeleteNodeTool::new(ctx);
-        tool.call(json!({"session_id": sid, "node_id": "n1"})).unwrap();
+        tool.call(json!({"session_id": sid, "node_id": "n1"}))
+            .unwrap();
         let ops = emitter.operations_snapshot();
         assert_eq!(ops[0].op_type, "delete_node");
         assert_eq!(ops[0].payload["node_id"], "n1");
@@ -530,8 +529,10 @@ mod tests {
     fn test_op_increments_count() {
         let (ctx, _, sid) = make_ctx();
         let tool = CreateNodeTool::new(ctx.clone());
-        tool.call(json!({"session_id": sid, "parent_id": "r", "topic": "1"})).unwrap();
-        tool.call(json!({"session_id": sid, "parent_id": "r", "topic": "2"})).unwrap();
+        tool.call(json!({"session_id": sid, "parent_id": "r", "topic": "1"}))
+            .unwrap();
+        tool.call(json!({"session_id": sid, "parent_id": "r", "topic": "2"}))
+            .unwrap();
 
         let info = ctx.session.registry.get(&sid).unwrap();
         assert_eq!(info.operations_count, 2);
@@ -543,7 +544,8 @@ mod tests {
         let before = ctx.session.registry.get(&sid).unwrap().last_heartbeat_ms;
         std::thread::sleep(std::time::Duration::from_millis(10));
         let tool = CreateNodeTool::new(ctx.clone());
-        tool.call(json!({"session_id": sid, "parent_id": "r", "topic": "x"})).unwrap();
+        tool.call(json!({"session_id": sid, "parent_id": "r", "topic": "x"}))
+            .unwrap();
         let after = ctx.session.registry.get(&sid).unwrap().last_heartbeat_ms;
         assert!(after > before, "操作应自动 heartbeat");
     }
@@ -557,9 +559,14 @@ mod tests {
         let update = UpdateNodeTool::new(ctx.clone());
         let del = DeleteNodeTool::new(ctx);
 
-        create.call(json!({"session_id": &sid, "parent_id": "r", "topic": "1"})).unwrap();
-        update.call(json!({"session_id": &sid, "node_id": "n1", "patch": {"topic": "改"}})).unwrap();
-        del.call(json!({"session_id": &sid, "node_id": "n1"})).unwrap();
+        create
+            .call(json!({"session_id": &sid, "parent_id": "r", "topic": "1"}))
+            .unwrap();
+        update
+            .call(json!({"session_id": &sid, "node_id": "n1", "patch": {"topic": "改"}}))
+            .unwrap();
+        del.call(json!({"session_id": &sid, "node_id": "n1"}))
+            .unwrap();
 
         let ops = emitter.operations_snapshot();
         assert_eq!(ops.len(), 3);
@@ -618,7 +625,13 @@ mod tests {
         let names: Vec<&str> = tools.iter().map(|t| t.name()).collect();
         assert_eq!(
             names,
-            vec!["create_node", "update_node", "delete_node", "move_node", "attach_file"]
+            vec![
+                "create_node",
+                "update_node",
+                "delete_node",
+                "move_node",
+                "attach_file"
+            ]
         );
     }
 }

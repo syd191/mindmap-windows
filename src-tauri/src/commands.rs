@@ -6,7 +6,9 @@ use crate::config::{
 };
 use crate::error::{AppError, Result};
 use crate::mmap::MmapFile;
-use crate::models::{AttachedFile, Config, Content, FileType, RecentFiles, Reminder, ReminderIndex};
+use crate::models::{
+    AttachedFile, Config, Content, FileType, RecentFiles, Reminder, ReminderIndex,
+};
 
 // ===== 配置相关 =====
 
@@ -149,14 +151,19 @@ pub fn attach_file_to_node(
     // 修改 content:把 attached_file 写入指定节点,topic 替换为文件名(无扩展名)
     let mut content = mmap.content.clone();
     let stem = original_name.trim_end_matches(&format!(".{}", ext));
-    attach_to_node_in_place(&mut content.root, &node_id, AttachedFile {
-        uuid: uuid.clone(),
-        original_name: original_name.clone(),
-        ext: ext.clone(),
-        file_type: file_type.clone(),
-        size_bytes: bytes.len() as u64,
-        attached_at: chrono::Utc::now().to_rfc3339(),
-    }, stem);
+    attach_to_node_in_place(
+        &mut content.root,
+        &node_id,
+        AttachedFile {
+            uuid: uuid.clone(),
+            original_name: original_name.clone(),
+            ext: ext.clone(),
+            file_type: file_type.clone(),
+            size_bytes: bytes.len() as u64,
+            attached_at: chrono::Utc::now().to_rfc3339(),
+        },
+        stem,
+    );
 
     // 保存(用 MmapFile::save,需要重新打开为 mut)
     let mut mmap_w = MmapFile::open_at(&mmap_root)?;
@@ -208,9 +215,10 @@ pub fn remove_attached_file(mmap_path: String, node_id: String) -> Result<()> {
     Ok(())
 }
 
-/// 打开附件(系统默认工具)。通过 std::process::Command 调 macOS 的 open
+/// 使用 Windows 默认应用打开附件。
 #[tauri::command]
-pub fn open_attached_file(mmap_path: String, node_id: String) -> Result<()> {
+pub fn open_attached_file(app: tauri::AppHandle, mmap_path: String, node_id: String) -> Result<()> {
+    use tauri_plugin_opener::OpenerExt;
     let mmap_root = PathBuf::from(&mmap_path);
     let mmap = MmapFile::open_at(&mmap_root)?;
     let attached = find_attached_file(&mmap.content.root, &node_id)
@@ -219,28 +227,28 @@ pub fn open_attached_file(mmap_path: String, node_id: String) -> Result<()> {
     if !asset_path.exists() {
         return Err(AppError::FileNotFound(asset_path.display().to_string()));
     }
-    // macOS: open <path>
-    std::process::Command::new("open")
-        .arg(&asset_path)
-        .spawn()
+    app.opener()
+        .open_path(asset_path.to_string_lossy(), None::<&str>)
         .map_err(|e| AppError::Other(format!("打开失败: {}", e)))?;
     Ok(())
 }
 
-/// 在 Finder 中显示附件
+/// 在系统文件管理器中显示附件。
 #[tauri::command]
-pub fn reveal_attached_file(mmap_path: String, node_id: String) -> Result<()> {
+pub fn reveal_attached_file(
+    app: tauri::AppHandle,
+    mmap_path: String,
+    node_id: String,
+) -> Result<()> {
+    use tauri_plugin_opener::OpenerExt;
     let mmap_root = PathBuf::from(&mmap_path);
     let mmap = MmapFile::open_at(&mmap_root)?;
     let attached = find_attached_file(&mmap.content.root, &node_id)
         .ok_or_else(|| AppError::Other("节点未附加文件".to_string()))?;
     let asset_path = mmap.get_asset_path(&attached.uuid, &attached.ext);
-    // macOS: open -R <path> reveal in Finder
-    std::process::Command::new("open")
-        .arg("-R")
-        .arg(&asset_path)
-        .spawn()
-        .map_err(|e| AppError::Other(format!("Finder 显示失败: {}", e)))?;
+    app.opener()
+        .reveal_item_in_dir(&asset_path)
+        .map_err(|e| AppError::Other(format!("在文件管理器中显示失败: {}", e)))?;
     Ok(())
 }
 
@@ -259,7 +267,12 @@ pub fn read_thumbnail(mmap_path: String, uuid: String) -> Result<Option<Vec<u8>>
 
 // === 内部 helpers ===
 
-fn attach_to_node_in_place(root: &mut crate::models::Node, node_id: &str, file: AttachedFile, new_topic: &str) {
+fn attach_to_node_in_place(
+    root: &mut crate::models::Node,
+    node_id: &str,
+    file: AttachedFile,
+    new_topic: &str,
+) {
     if root.id == node_id {
         root.attached_file = Some(file);
         root.topic = new_topic.to_string();
@@ -280,7 +293,10 @@ fn remove_attached_in_place(root: &mut crate::models::Node, node_id: &str) {
     }
 }
 
-fn find_attached_file<'a>(root: &'a crate::models::Node, node_id: &str) -> Option<&'a AttachedFile> {
+fn find_attached_file<'a>(
+    root: &'a crate::models::Node,
+    node_id: &str,
+) -> Option<&'a AttachedFile> {
     if root.id == node_id {
         return root.attached_file.as_ref();
     }
@@ -292,42 +308,20 @@ fn find_attached_file<'a>(root: &'a crate::models::Node, node_id: &str) -> Optio
     None
 }
 
-/// 生成缩略图(类型差异化):
-/// - Image: 复制原文件作为缩略图(图片本身就是缩略图)
-/// - 其他需要 QL 的类型:走 qlmanage shell 命令(macOS Quick Look)
-fn generate_thumbnail(_mmap: &MmapFile, _uuid: &str, _ext: &str, file_type: &FileType, original_bytes: &[u8]) -> Option<Vec<u8>> {
+/// 生成缩略图：Windows 直接使用图片原文件；文档类附件由前端显示类型图标。
+fn generate_thumbnail(
+    _mmap: &MmapFile,
+    _uuid: &str,
+    _ext: &str,
+    file_type: &FileType,
+    original_bytes: &[u8],
+) -> Option<Vec<u8>> {
     match file_type {
         FileType::Image => {
             // 图片直接用原文件作为缩略图(前端会自适应显示尺寸)
             Some(original_bytes.to_vec())
         }
-        FileType::Pdf | FileType::Slide | FileType::Doc | FileType::Sheet => {
-            // 走 qlmanage -t -s 400 <file> -out <png_path>
-            // 实现简化:把原文件写到临时路径,调 qlmanage,读输出 png
-            let temp_dir = std::env::temp_dir();
-            let temp_file = temp_dir.join(format!("mindmap-ql-input-{}.{}", uuid::Uuid::new_v4(), _ext));
-            std::fs::write(&temp_file, original_bytes).ok()?;
-            let out_dir = temp_dir.join(format!("mindmap-ql-out-{}", uuid::Uuid::new_v4()));
-            std::fs::create_dir_all(&out_dir).ok()?;
-            let _output = std::process::Command::new("qlmanage")
-                .arg("-t")
-                .arg("-s").arg("400")
-                .arg("-o").arg(&out_dir)
-                .arg(&temp_file)
-                .output()
-                .ok()?;
-            let _ = std::fs::remove_file(&temp_file);
-            // qlmanage 输出 <input-name>.png 在 out_dir
-            let png_name = format!("{}.png", temp_file.file_name()?.to_string_lossy());
-            let png_path = out_dir.join(&png_name);
-            if !png_path.exists() {
-                let _ = std::fs::remove_dir_all(&out_dir);
-                return None;
-            }
-            let bytes = std::fs::read(&png_path).ok();
-            let _ = std::fs::remove_dir_all(&out_dir);
-            bytes
-        }
+        FileType::Pdf | FileType::Slide | FileType::Doc | FileType::Sheet => None,
         _ => None,
     }
 }
@@ -421,10 +415,13 @@ pub fn llm_force_release(
     let released = editor.force_release();
     if let Some(ref sid) = released {
         let info = registry.remove(sid);
-        let _ = app.emit("llm-session-changed", crate::mcp::SessionChange {
-            session: info,
-            reason: "forced".to_string(),
-        });
+        let _ = app.emit(
+            "llm-session-changed",
+            crate::mcp::SessionChange {
+                session: info,
+                reason: "forced".to_string(),
+            },
+        );
     }
     Ok(released)
 }
@@ -438,6 +435,16 @@ pub fn save_bytes(path: String, data: Vec<u8>) -> Result<()> {
     }
     std::fs::write(&p, &data)?;
     Ok(())
+}
+
+/// 读取任意文件字节（XMind ZIP 导入等二进制格式使用）。
+#[tauri::command]
+pub fn read_bytes(path: String) -> Result<Vec<u8>> {
+    let p = PathBuf::from(&path);
+    if !p.exists() || !p.is_file() {
+        return Err(AppError::FileNotFound(path));
+    }
+    Ok(std::fs::read(p)?)
 }
 
 // ===== Markdown 导入导出 =====
@@ -548,137 +555,49 @@ pub fn import_freemind_file(path: String) -> Result<crate::models::Content> {
     crate::freemind::import_freemind(&s)
 }
 
-// ===== 多窗口命令(XMind 模式) =====
+// ===== Windows 单主窗口文档命令 =====
 
-/// 创建新窗口加载新文档
-/// mode: "new" 新建空白 / "open" 打开已有文件(mmap_path 必填)
+/// 将新建/打开请求送达主窗口。保留原命令名以兼容托盘、文件关联和旧前端，
+/// 但不再动态创建 WebView 窗口（部分 WebView2 版本会因此产生白屏窗口）。
 #[tauri::command]
 pub fn create_new_window(
     app: tauri::AppHandle,
     mode: String,
     mmap_path: Option<String>,
 ) -> Result<String> {
-    use tauri::{WebviewUrl, WebviewWindowBuilder};
-    // 生成唯一 label
-    let label = format!("doc-{}", chrono::Utc::now().timestamp_millis());
-    // URL 携带参数,前端 App.tsx 解析后决定加载方式
-    let url = match mode.as_str() {
-        "open" => {
-            let path = mmap_path.clone().ok_or_else(|| AppError::Other("open 模式需要 mmap_path".into()))?;
-            WebviewUrl::App(format!("/?mode=open&mmap={}", url_encode_path(&path)).into())
-        }
-        _ => WebviewUrl::App("/?mode=new".into()),
-    };
-    let window_label = label.clone();
-    let window = WebviewWindowBuilder::new(&app, &label, url)
-        .title("思维导图")
-        .inner_size(1200.0, 800.0)
-        .min_inner_size(800.0, 600.0)
-        .build()
-        .map_err(|e| AppError::Other(format!("创建窗口失败: {}", e)))?;
-    let _ = window.set_focus();
-    // 设置窗口 title(子窗口根据模式)
-    let title = match mode.as_str() {
-        "open" => mmap_path
-            .clone()
-            .map(|p| format!("思维导图 - {}", p.split('/').next_back().unwrap_or("文档")))
-            .unwrap_or_else(|| "思维导图".into()),
-        _ => "思维导图 - 新建文档".into(),
-    };
-    let _ = window.set_title(&title);
-    println!("[mindmap] 创建子窗口: label={}, title={}", window_label, title);
-    Ok(label)
-}
-
-/// 列出所有窗口信息(用于"窗口"菜单或托盘)
-#[tauri::command]
-pub fn list_windows(app: tauri::AppHandle) -> Vec<WindowInfo> {
-    use tauri::Manager;
-    app.webview_windows()
-        .iter()
-        .map(|(label, w)| WindowInfo {
-            label: label.clone(),
-            title: w.title().unwrap_or_default(),
-            is_visible: w.is_visible().unwrap_or(true),
-            is_focused: w.is_focused().unwrap_or(false),
-        })
-        .collect()
-}
-
-/// 激活指定窗口
-#[tauri::command]
-pub fn focus_window(app: tauri::AppHandle, label: String) -> Result<()> {
-    use tauri::Manager;
-    let window = app
-        .get_webview_window(&label)
-        .ok_or_else(|| AppError::Other(format!("窗口不存在: {}", label)))?;
-    let _ = window.show();
-    let _ = window.set_focus();
-    Ok(())
-}
-
-/// 关闭当前子窗口(主窗口不能通过此命令关闭)
-#[tauri::command]
-pub fn close_current_window(window: tauri::Window) -> Result<()> {
-    let label = window.label();
-    if label == "main" {
-        return Err(AppError::Other("主窗口不能通过此命令关闭".into()));
+    use tauri::{Emitter, Manager};
+    if mode == "open" && mmap_path.is_none() {
+        return Err(AppError::Other("open 模式需要 mmap_path".into()));
     }
-    let _ = window.close();
-    Ok(())
+    let main = app
+        .get_webview_window("main")
+        .ok_or_else(|| AppError::Other("主窗口未初始化".into()))?;
+    let _ = main.show();
+    let _ = main.set_focus();
+    main.emit(
+        "document-requested",
+        serde_json::json!({ "mode": mode, "mmapPath": mmap_path }),
+    )
+    .map_err(|e| AppError::Other(format!("发送文档请求失败: {}", e)))?;
+    Ok("main".into())
 }
 
-#[derive(serde::Serialize)]
-pub struct WindowInfo {
-    pub label: String,
-    pub title: String,
-    pub is_visible: bool,
-    pub is_focused: bool,
-}
-
-fn url_encode_path(s: &str) -> String {
-    s.chars()
-        .map(|c| match c {
-            ' ' => "%20".into(),
-            '&' => "%26".into(),
-            '?' => "%3F".into(),
-            '#' => "%23".into(),
-            _ => c.to_string(),
-        })
-        .collect()
-}
-
-
-/// 重建应用菜单(最近文件变化后由前端调用,刷新"打开最近文件"子菜单)
+/// 从自绘文件菜单退出应用。app.exit 不会触发主窗口“关闭到托盘”的拦截逻辑。
 #[tauri::command]
-pub fn rebuild_menu(app: tauri::AppHandle) -> std::result::Result<(), String> {
-    let menu = crate::build_app_menu(&app).map_err(|e| e.to_string())?;
-    app.set_menu(menu).map_err(|e| e.to_string())?;
-    Ok(())
+pub fn quit_app(app: tauri::AppHandle) {
+    app.exit(0);
 }
 
-/// 打开偏好设置(独立原生窗口,与主窗口分离可拖动;单例已开则置焦)
-/// 行业惯例:macOS Preferences 为独立 NSWindow,非窗口内 overlay。
+/// 打开随应用预创建的偏好设置窗口。Windows WebView2 在运行时创建第二个
+/// WebView 窗口存在白屏风险，因此该窗口在 tauri.conf 中创建并默认隐藏。
 #[tauri::command]
 pub fn open_preference_window(app: tauri::AppHandle) -> Result<()> {
-    use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+    use tauri::Manager;
     if let Some(w) = app.get_webview_window("preferences") {
         let _ = w.show();
+        let _ = w.center();
         let _ = w.set_focus();
         return Ok(());
     }
-    let window = WebviewWindowBuilder::new(
-        &app,
-        "preferences",
-        WebviewUrl::App("/?view=preferences".into()),
-    )
-    .title("偏好设置")
-    .inner_size(480.0, 580.0)
-    .min_inner_size(420.0, 460.0)
-    .resizable(true)
-    .center()
-    .build()
-    .map_err(|e| AppError::Other(format!("创建偏好设置窗口失败: {}", e)))?;
-    let _ = window.set_focus();
-    Ok(())
+    Err(AppError::Other("偏好设置窗口未初始化".into()))
 }

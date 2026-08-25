@@ -12,7 +12,7 @@
  * undo 整合(Phase 3):
  * - LLM 会话期间 pause zundo(操作不进 undo 历史)
  * - 会话结束(force_release / release / expired)时 resume + 手动 wrap
- * - 用户按 Cmd+Z 一次撤销整个会话
+ * - 用户按 Ctrl+Z 一次撤销整个会话
  */
 
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
@@ -247,7 +247,7 @@ export async function initLlmBridge(): Promise<void> {
     } else if (!change.session) {
       // 会话结束(released/expired/forced):resume
       // 注:zundo 没有 wrap API,pause 期间的 LLM 操作不会进 undo 历史,
-      // resume 后用户 Cmd+Z 会撤到 pre-snapshot(等同"一次撤销整个会话")
+      // resume 后用户 Ctrl+Z 会撤到 pre-snapshot（等同“一次撤销整个会话”）
       if (llmSessionPaused) {
         try {
           useMindMapStore.temporal.getState().resume();

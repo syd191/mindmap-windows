@@ -76,7 +76,7 @@ export default function HourglassIcon({
       <rect x="3" y="2" width="14" height="1.5" fill={color} />
       <rect x="3" y="16.5" width="14" height="1.5" fill={color} />
 
-      {/* 玻璃外壳(上下梯形) */}
+      {/* 沙漏外壳（上下梯形） */}
       <path
         d="M4 3.5 L16 3.5 L11 9.5 Q10 10.3 9 9.5 Z"
         fill={color}

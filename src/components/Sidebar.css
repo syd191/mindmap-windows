@@ -1,86 +1,66 @@
-/* 侧边栏(毛玻璃悬浮浮岛) */
-.sidebar {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  overflow: hidden;
-  margin-left: 10px;
-  /* 七层构造: L5 受光带 + L7 底部绿环境映射 + L3 噪点 + L2 绿 tint 透光渐变 */
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0) 16%),
-    linear-gradient(0deg, rgba(0, 224, 127, 0.06) 0%, rgba(0, 224, 127, 0) 26%),
-    var(--noise),
-    var(--glass-lit-teal);
-  backdrop-filter: var(--blur-panel);
-  -webkit-backdrop-filter: var(--blur-panel);
-  border: 1px solid transparent;
-  border-radius: var(--radius-l);
-  box-shadow: var(--e2), 0 0 36px rgba(0, 224, 127, 0.08), var(--glass-highlight);
-}
-.sidebar::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px;
-  background: linear-gradient(180deg, rgba(217, 255, 230, 0.30) 0%, rgba(255, 255, 255, 0.06) 55%, rgba(255, 255, 255, 0.03) 100%);
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
-/* 折叠态:窄玻璃条 */
+.sidebar,
 .sidebar-collapsed {
   position: relative;
-  width: 40px;
-  margin-left: 10px;
+  flex-shrink: 0;
+  background: var(--surface-2);
+  border-left: 1px solid var(--border);
+  color: var(--text-2);
+}
+
+.sidebar {
   display: flex;
   flex-direction: column;
-  padding: 8px 4px;
+  overflow: hidden;
+}
+
+.sidebar-collapsed {
+  width: 40px;
+  display: flex;
+  flex-direction: column;
   gap: 4px;
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0) 16%),
-    var(--noise),
-    var(--glass-lit-teal);
-  backdrop-filter: var(--blur-panel);
-  -webkit-backdrop-filter: var(--blur-panel);
-  border: 1px solid transparent;
-  border-radius: var(--radius-m);
-  box-shadow: var(--e2), var(--glass-highlight);
-}
-.sidebar-collapsed::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px;
-  background: var(--edge);
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
+  padding: 8px 4px;
 }
 
-.sidebar-tab-icon {
-  width: 32px;
-  height: 32px;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  font-size: 12px;
-  color: var(--text-3);
+.sidebar-search {
+  flex-shrink: 0;
+  height: 34px;
+  margin: 8px 10px 0;
+  padding: 0 9px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-4);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
   border-radius: var(--radius-s);
-  transition: background 0.15s var(--ease), color 0.15s var(--ease);
 }
 
-.sidebar-tab-icon:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-1);
+.sidebar-search:focus-within {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent-focus);
+  outline-offset: -1px;
 }
+
+.sidebar-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-1);
+  font-size: 12.5px;
+}
+
+.sidebar-search input::placeholder { color: var(--text-4); }
+.sidebar-search-count { color: var(--text-3); font-size: 11px; }
 
 .sidebar-tabs {
   display: flex;
   align-items: center;
-  padding: 8px 10px 0;
-  gap: 2px;
-  border-bottom: 1px solid var(--glass-border-soft);
   flex-shrink: 0;
+  gap: 2px;
+  padding: 6px 10px 0;
+  border-bottom: 1px solid var(--border);
 }
 
 .sidebar-tab {
@@ -89,62 +69,61 @@
   align-items: center;
   justify-content: center;
   padding: 7px 4px 9px;
-  border: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
   background: transparent;
+  color: var(--text-3);
   cursor: pointer;
   font-size: 12px;
-  font-family: inherit;
-  color: var(--text-3);
-  border-radius: 6px 6px 0 0;
-  border-bottom: 2px solid transparent;
-  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
 .sidebar-tab:hover {
-  color: var(--text-2);
-  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-1);
+  background: var(--surface-3);
 }
 
 .sidebar-tab.active {
   color: var(--accent);
   border-bottom-color: var(--accent);
-  text-shadow: 0 0 14px rgba(0, 224, 127, 0.45);
 }
 
-.sidebar-tab-label {
-  margin-top: 0;
+.sidebar-tab-label { margin-top: 0; }
+
+.sidebar-collapse-btn,
+.sidebar-tab-icon {
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  border-radius: var(--radius-s);
 }
 
 .sidebar-collapse-btn {
   width: 24px;
   height: 24px;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  font-size: 13px;
-  color: var(--text-3);
-  border-radius: 4px;
-  align-self: flex-end;
   margin-bottom: 4px;
-  transition: background 0.15s var(--ease), color 0.15s var(--ease);
+  font-size: 13px;
 }
 
-.sidebar-collapse-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+.sidebar-tab-icon {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+
+.sidebar-collapse-btn:hover,
+.sidebar-tab-icon:hover {
+  background: var(--surface-hover);
   color: var(--text-1);
 }
 
 .sidebar-content {
   flex: 1;
-  overflow-y: auto;
-  padding: 12px;
   min-height: 0;
+  overflow-y: auto;
+  padding: 12px 10px;
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  .sidebar, .sidebar-collapsed {
-    background-image: none;
-    background-color: #1a1d24;
-    backdrop-filter: none; -webkit-backdrop-filter: none;
-  }
+.sidebar-content :is(button, input, select, textarea) {
+  border-radius: var(--radius-s) !important;
 }

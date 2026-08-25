@@ -16,14 +16,14 @@
 ### 已确认事实（来自 README + 源码 + commit log）
 
 #### A. 数据可靠性
-- `F-A1` `.mmap` 是 macOS Package 目录:meta.json + content.json + content.json.bak + assets/ + thumbnails/
+- `F-A1` `.mmap` 是 Windows 文件夹式文档包:meta.json + content.json + content.json.bak + assets/ + thumbnails/
 - `F-A2` save 原子写:.tmp → fsync → 备份原 content.json → rename .tmp → 写 meta
 - `F-A3` handleSave + useAutoSave 用引用比较 `store.content === contentRefAtInvokeStart` 判断 markSaved 安全
 - `F-A4` 自动保存防抖 N 秒（默认 2s，可配置），savingRef 防重入
 - `F-A5` invoke 期间新改动 → needsReschedule=true，finally 后主动重新调度（防数据丢失）
 
 #### B. 节点编辑
-- `F-B1` 键盘:Tab 加子 / Enter 加兄 / F2 编辑 / Delete 删除 / Cmd+. 折叠
+- `F-B1` 键盘:Tab 加子 / Enter 加兄 / F2 编辑 / Delete 删除 / Ctrl+. 折叠
 - `F-B2` 拖拽重排（吸附式 before/after/in）
 - `F-B3` 节点样式:字号/文字色/背景色/粗体下划线/边框/自定义宽度
 - `F-B4` 节点图标:Lucide 矢量库，4 大类分组
@@ -75,7 +75,7 @@
 - `F-H2` addChild 必须手动生成 UUID（绕过 mind-elixir F-011 bug）
 - `F-H3` update_node 直接 Object.assign nodeObj + 手动改 DOM textContent + fire operation（绕过 reshapeNode F-009 bug）
 - `F-H4` attach_file op:前端调 attach_file_to_node command + updateContent + __syncAttachedFiles
-- `F-H5` zundo pause/resume 整合:LLM 会话期间 pause，结束 resume（一次 Cmd+Z 撤销整个会话）
+- `F-H5` zundo pause/resume 整合:LLM 会话期间 pause，结束 resume（一次 Ctrl+Z 撤销整个会话）
 - `F-H6` mcpBridge sig 用 content JSON hash（首 50 + 尾 50 + filePath + reminders 长度 + session_id），子节点 topic 改名能触发推送
 - `F-H7` mcpBridge llmSession 变化时立即推（delay=0），其他变化 1s 防抖
 - `F-H8` force_release 逃生舱:UI 接管按钮无视 session_id，总是成功
@@ -85,7 +85,7 @@
 - `F-I2` 50 步历史限制
 - `F-I3` equality 用引用比较（pastState.content === currentState.content）
 - `F-I4` undo/redo 后 needStoreToMindSync=true，触发 store→mind 反向同步
-- `F-I5` 全局快捷键:Cmd+Z 撤销 / Cmd+Shift+Z 重做 / Cmd+Y 重做
+- `F-I5` 全局快捷键:Ctrl+Z 撤销 / Ctrl+Shift+Z 重做 / Ctrl+Y 重做
 
 #### J. 开发模式
 - `F-J1` 浏览器模式优雅降级:isTauri() 守卫所有 IPC 入口，warnBrowserModeOnce 提示一次
@@ -102,7 +102,7 @@
 - `D-5` 由 `F-D4 + F-E8`:多窗口模式下"只主窗口启动"是关键不变量，否则 N 倍并发
 
 ### 假设
-- `A-1` Tauri 2 + macOS 26 Tahoe WKWebView 行为跟 Chrome 一致（历史上 dev 白屏出过此问题）
+- `A-1` Tauri 2 WebView2 行为与 Chromium 基准测试一致
 - `A-2` mind-elixir 5.14 稳定，不引入新 bug（每次升级需要重新验证 F-H2/H3/B6 绕过）
 - `A-3` MCP 客户端（Claude Desktop）遵循 JSON-RPC 2.0 + MCP 2024-11-05 协议
 
@@ -142,8 +142,8 @@
 - 多 LLM 客户端并发（plan 提过但未实现）
 - 性能/压力测试（节点数 > 1000）
 - 国际化（i18n）
-- Apple 公证 + Homebrew 分发（工程基础设施）
-- 跨平台 Windows / Linux（README 待社区贡献）
+- Microsoft Store 与企业代码签名分发（工程基础设施）
+- Linux（当前 Windows-only）
 
 ## 三层测试策略
 
@@ -305,7 +305,7 @@ PV-006 → 暴露在 mindElixirAdapter → 触发条件:attach 后按 Tab 加子
 
 ### 风险链 5:子窗口关闭死循环
 ```
-PV-008 → 暴露在 handle_window_event + 前端 onCloseRequested → 触发条件:macOS 26 Tahoe 默认 close 流程卡住
+PV-008 → 暴露在 handle_window_event + 前端 onCloseRequested → 触发条件:Windows 子窗口默认关闭流程异常
        → 失败机制:CloseRequested 无限触发
        → 不利状态:CPU 100% / 大量日志
        → 证据:CloseRequested log 重复 > 5 次
@@ -439,7 +439,7 @@ PV-012 → 暴露在 npm run dev 纯浏览器 → 触发条件:window.__TAURI_IN
 | TC-L3-002 | pos | 点附件图标 → 缩略图 + 类型色边框 + 角标 | chrome-devtools MCP | 需自动化 |
 | TC-L3-003 | pos/risk | **多窗口关闭按钮 → Destroyed** | 手动 + 日志 / chrome-devtools | **v1 缺失** |
 | TC-L3-004 | pos/risk | acquire → banner 显示 → 点接管 → banner 消失 + 解锁 | chrome-devtools MCP | 需自动化 |
-| TC-L3-005（新） | pos | Cmd+Z 撤销 / Cmd+Shift+Z 重做 / Cmd+Y 重做 | chrome-devtools MCP | 新增 |
+| TC-L3-005（新） | pos | Ctrl+Z 撤销 / Ctrl+Shift+Z 重做 / Ctrl+Y 重做 | chrome-devtools MCP | 新增 |
 
 ## 自动调用与回归计划
 
@@ -463,7 +463,7 @@ PV-012 → 暴露在 npm run dev 纯浏览器 → 触发条件:window.__TAURI_IN
 | U-5 commit 7022507 具体内容 | commit body 不详 | git show 查证 |
 
 ### 剩余风险
-1. macOS 26 Tahoe WKWebView ≠ Chrome（L3 用 chrome-devtools 不能完全覆盖）
+1. WebView2 与 Chrome 的行为差异（L3 浏览器测试不能完全覆盖，需 Windows 原生窗口验证）
 2. mind-elixir 5.14 依赖稳定性（升级需重新验证 F-H2/H3/B6 绕过）
 3. MCP 协议版本演进（当前 `2024-11-05`）
 

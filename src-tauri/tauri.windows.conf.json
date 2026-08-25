@@ -1,0 +1,34 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "思维导图",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 800,
+        "minHeight": 600,
+        "decorations": false,
+        "shadow": true
+      },
+      {
+        "label": "preferences",
+        "title": "偏好设置",
+        "url": "index.html",
+        "width": 480,
+        "height": 580,
+        "minWidth": 420,
+        "minHeight": 460,
+        "visible": false,
+        "focus": false,
+        "resizable": true,
+        "decorations": false,
+        "shadow": true
+      }
+    ]
+  },
+  "bundle": {
+    "targets": ["nsis", "msi"]
+  }
+}

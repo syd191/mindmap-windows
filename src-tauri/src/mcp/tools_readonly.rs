@@ -7,9 +7,9 @@
 //! - F-P1-10: export_mindmap
 //! - F-P1-11: get_edit_state
 
+use crate::markdown;
 use crate::mcp::data_source::MindmapDataSource;
 use crate::mcp::protocol::{RpcError, Tool};
-use crate::markdown;
 use crate::opml;
 use serde_json::{json, Value};
 use std::sync::Arc;
@@ -52,9 +52,10 @@ impl Tool for ReadMindmapTool {
             return self.read_from_path(path);
         }
         // 否则读当前打开的文档
-        let content = self.source.current_content().ok_or_else(|| {
-            RpcError::mcp_error("当前没有打开任何思维导图文档", None)
-        })?;
+        let content = self
+            .source
+            .current_content()
+            .ok_or_else(|| RpcError::mcp_error("当前没有打开任何思维导图文档", None))?;
         let path = self.source.current_file_path();
         let node_count = count_nodes(&content.root);
         Ok(json!({
@@ -72,10 +73,7 @@ impl ReadMindmapTool {
         // .mmap 是目录:含 content.json + meta.json + assets/ + thumbnails/
         let mmap_root = std::path::PathBuf::from(path);
         if !mmap_root.exists() {
-            return Err(RpcError::mcp_error(
-                &format!("文件不存在: {}", path),
-                None,
-            ));
+            return Err(RpcError::mcp_error(&format!("文件不存在: {}", path), None));
         }
         if !mmap_root.is_dir() {
             return Err(RpcError::mcp_error(
@@ -90,13 +88,12 @@ impl ReadMindmapTool {
                 "hint": "无法读取 content.json(文件可能损坏)"
             })))
         })?;
-        let content: crate::models::Content = serde_json::from_str(&content_str)
-            .map_err(|e| {
-                RpcError::mcp_error(
-                    "解析 content.json 失败",
-                    Some(json!({"error": format!("{}", e)})),
-                )
-            })?;
+        let content: crate::models::Content = serde_json::from_str(&content_str).map_err(|e| {
+            RpcError::mcp_error(
+                "解析 content.json 失败",
+                Some(json!({"error": format!("{}", e)})),
+            )
+        })?;
         let node_count = count_nodes(&content.root);
         Ok(json!({
             "file_path": path,
@@ -153,9 +150,10 @@ impl Tool for SearchNodesTool {
         if query.trim().is_empty() {
             return Err(RpcError::invalid_params(Some(json!("query 不能为空"))));
         }
-        let content = self.source.current_content().ok_or_else(|| {
-            RpcError::mcp_error("当前没有打开任何思维导图文档", None)
-        })?;
+        let content = self
+            .source
+            .current_content()
+            .ok_or_else(|| RpcError::mcp_error("当前没有打开任何思维导图文档", None))?;
         let query_lower = query.to_lowercase();
         let mut matches: Vec<Value> = vec![];
         walk_nodes(&content.root, &mut |node, depth| {
@@ -232,25 +230,19 @@ impl Tool for GetNodeTool {
             .get("node_id")
             .and_then(|v| v.as_str())
             .ok_or_else(|| RpcError::invalid_params(Some(json!("missing 'node_id'"))))?;
-        let content = self.source.current_content().ok_or_else(|| {
-            RpcError::mcp_error("当前没有打开任何思维导图文档", None)
-        })?;
-        let node = find_node(&content.root, node_id).ok_or_else(|| {
-            RpcError::mcp_error(
-                &format!("节点 {} 不存在", node_id),
-                None,
-            )
-        })?;
+        let content = self
+            .source
+            .current_content()
+            .ok_or_else(|| RpcError::mcp_error("当前没有打开任何思维导图文档", None))?;
+        let node = find_node(&content.root, node_id)
+            .ok_or_else(|| RpcError::mcp_error(&format!("节点 {} 不存在", node_id), None))?;
         Ok(json!({
             "node": node,
         }))
     }
 }
 
-fn find_node<'a>(
-    root: &'a crate::models::Node,
-    id: &str,
-) -> Option<&'a crate::models::Node> {
+fn find_node<'a>(root: &'a crate::models::Node, id: &str) -> Option<&'a crate::models::Node> {
     if root.id == id {
         return Some(root);
     }
@@ -349,9 +341,10 @@ impl Tool for ExportMindmapTool {
             .get("format")
             .and_then(|v| v.as_str())
             .unwrap_or("markdown");
-        let content = self.source.current_content().ok_or_else(|| {
-            RpcError::mcp_error("当前没有打开任何思维导图文档", None)
-        })?;
+        let content = self
+            .source
+            .current_content()
+            .ok_or_else(|| RpcError::mcp_error("当前没有打开任何思维导图文档", None))?;
         let text = match format {
             "markdown" | "md" => markdown::export_markdown(&content),
             "opml" => opml::export_opml(&content),
@@ -503,7 +496,10 @@ mod tests {
         )
         .unwrap();
         let result = tool.call(json!({"path": tmp.to_string_lossy()})).unwrap();
-        assert_eq!(result["file_path"].as_str().unwrap(), tmp.to_string_lossy().as_ref());
+        assert_eq!(
+            result["file_path"].as_str().unwrap(),
+            tmp.to_string_lossy().as_ref()
+        );
         assert_eq!(result["node_count"], 4);
         assert_eq!(result["root"]["topic"], "My Mind Map");
         // 清理
@@ -729,8 +725,16 @@ mod tests {
         );
         // 每个 schema 必须是合法 JSON 对象
         for t in &tools {
-            assert!(t.schema().is_object(), "{} schema should be object", t.name());
-            assert!(!t.description().is_empty(), "{} description should not be empty", t.name());
+            assert!(
+                t.schema().is_object(),
+                "{} schema should be object",
+                t.name()
+            );
+            assert!(
+                !t.description().is_empty(),
+                "{} description should not be empty",
+                t.name()
+            );
         }
     }
 }

@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use crate::error::{AppError, Result};
 use crate::models::{Config, RecentFiles};
 
-/// 应用数据目录：~/Library/Application Support/MindMap/
+/// Windows 应用数据目录：%APPDATA%\MindMap\
 ///
 /// 测试时可通过环境变量 `MINDMAP_TEST_DATA_DIR` 覆盖，避免污染真实数据。
 pub fn app_data_dir() -> Result<PathBuf> {
@@ -12,7 +12,7 @@ pub fn app_data_dir() -> Result<PathBuf> {
         return Ok(PathBuf::from(test_dir));
     }
     let base = dirs::data_dir()
-        .ok_or_else(|| AppError::Config("无法获取 Application Support 目录".to_string()))?;
+        .ok_or_else(|| AppError::Config("无法获取 Windows 应用数据目录".to_string()))?;
     Ok(base.join("MindMap"))
 }
 
@@ -144,7 +144,10 @@ mod tests {
         assert_eq!(cfg2.auto_save_interval_sec, cfg.auto_save_interval_sec);
         assert_eq!(cfg2.recent_files_max, cfg.recent_files_max);
         assert_eq!(cfg2.ui.theme, cfg.ui.theme);
-        assert_eq!(cfg2.window_state.sidebar_width, cfg.window_state.sidebar_width);
+        assert_eq!(
+            cfg2.window_state.sidebar_width,
+            cfg.window_state.sidebar_width
+        );
     }
 
     #[test]
@@ -219,7 +222,7 @@ mod tests {
 
     #[test]
     fn load_missing_returns_default() {
-        // config::load_config 在 ~/Library/Application Support/MindMap/config.json
+        // config::load_config 在 %APPDATA%\MindMap\config.json
         // 直接测：路径不存在 → Ok(Config::default())
         // 由于该函数硬编码路径，这里跳过实际文件，只验证函数签名可调
         // 实际 I/O 在集成测试覆盖
@@ -228,11 +231,15 @@ mod tests {
 
     #[test]
     fn app_data_dir_under_home() {
-        // 验证 app_data_dir 返回的路径包含 "Application Support" 和 "MindMap"
+        // Windows 使用 AppData\\Roaming 下的标准应用数据目录。
         if let Ok(p) = app_data_dir() {
             let s = p.to_string_lossy();
-            assert!(s.contains("Application Support"), "路径: {}", s);
             assert!(s.contains("MindMap"), "路径: {}", s);
+            assert!(
+                s.contains("AppData") && s.contains("Roaming"),
+                "路径: {}",
+                s
+            );
         }
     }
 }

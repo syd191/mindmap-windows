@@ -196,7 +196,7 @@ function syncAttachedFiles(inst: any, state: any) {
       }
       render.appendChild(img);
     } else {
-      // 视频/音频/其他 — 类型图标装进玻璃徽章(与面板 file-type-badge 同构)
+      // 视频/音频/其他 — 类型图标装进实色徽章（与面板 file-type-badge 同构）
       const badge = document.createElement("div");
       badge.className = "attached-icon-badge";
       badge.innerHTML = fileIconSvg(attached.file_type);
@@ -219,7 +219,7 @@ function syncAttachedFiles(inst: any, state: any) {
   walk(state.content.root);
 }
 
-// 文件类型 → 内联 SVG(用于 video/audio/other,深色玻璃风格适配:细线+提亮色)
+// 文件类型 → 内联 SVG（用于 video/audio/other，深色实色风格适配）
 function fileIconSvg(fileType: string): string {
   const colors: Record<string, string> = {
     video: "#b98ce0",
@@ -281,7 +281,7 @@ export default function MindMapCanvas({ onCreateInstance }: Props) {
         draggable: true,
         editable: true,
         contextMenu: false, // 禁用内置右键菜单（英文，与 fallback 中文菜单重复）
-        toolBar: false, // 禁用浮动 toolbar：与 React 工具栏重复 + 5.14 内部 layout 异常（横铺画布、遮挡节点）
+        toolBar: false, // 文件操作由一体化标题菜单栏承担；内置浮动栏会遮挡节点。
         keypress: false, // 禁用 mind-elixir keypress：5.14 Nt() noop bug，事件已在 fallback 中处理
         data,
       } as any);
@@ -595,17 +595,8 @@ export default function MindMapCanvas({ onCreateInstance }: Props) {
         const inst = instanceRef.current;
         if (!inst) return;
 
-        // 画布内的这些键始终拦截（防止焦点跳走）
-        // Cmd+F 搜索
-        if (e.metaKey && e.key === "f") {
-          e.preventDefault();
-          const si = document.querySelector("#search-input") as HTMLElement | null;
-          if (si) si.focus();
-          return;
-        }
-
-        // Cmd+Shift+L 自动布局（整理）
-        if (e.metaKey && e.shiftKey && e.key.toLowerCase() === "l") {
+        // Ctrl+Shift+L 自动布局（整理）
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "l") {
           e.preventDefault();
           const inst = instanceRef.current;
           if (inst?.layout) {
@@ -665,7 +656,7 @@ export default function MindMapCanvas({ onCreateInstance }: Props) {
               }
               break;
             case ".":
-              if (e.metaKey && inst.expandNode) {
+              if (e.ctrlKey && inst.expandNode) {
                 inst.expandNode(selected);
                 opChanged = true;
               }
@@ -1151,11 +1142,11 @@ export default function MindMapCanvas({ onCreateInstance }: Props) {
             },
           });
           addItem({
-            label: "在 Finder 中显示",
+            label: "在文件管理器中显示",
             action: () => {
               (window as any).__TAURI_INTERNALS__?.invoke("reveal_attached_file", {
                 mmapPath: filePath, nodeId,
-              }).catch((err: any) => console.error("[Finder 显示]", err));
+              }).catch((err: any) => console.error("[文件管理器显示]", err));
             },
           });
           addItem({
@@ -1429,7 +1420,7 @@ export default function MindMapCanvas({ onCreateInstance }: Props) {
 
   return (
     <div className="canvas-container">
-      <div className="mind-elixir-wrap">
+      <div className={`mind-elixir-wrap${content ? "" : " is-empty"}`}>
         <div className="mind-elixir-inner" ref={containerRef} />
       </div>
       {!content && (

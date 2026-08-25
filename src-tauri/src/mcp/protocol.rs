@@ -264,7 +264,10 @@ impl McpServer {
         *init = true;
         // notifications 不返回响应(按 JSON-RPC 规范)
         // 但因为我们的 API 要求返回 Response,返回一个标记为 notification 的特殊响应
-        Response::success(None, json!({"_handled_notification": "notifications/initialized"}))
+        Response::success(
+            None,
+            json!({"_handled_notification": "notifications/initialized"}),
+        )
     }
 
     fn handle_tools_list(&self, id: Option<Value>) -> Response {
@@ -286,10 +289,7 @@ impl McpServer {
         let params = match params {
             Some(p) => p,
             None => {
-                return Response::error(
-                    id,
-                    RpcError::invalid_params(Some(json!("missing params"))),
-                )
+                return Response::error(id, RpcError::invalid_params(Some(json!("missing params"))))
             }
         };
 
@@ -333,10 +333,7 @@ impl McpServer {
             },
             None => Response::error(
                 id,
-                RpcError::invalid_params(Some(json!(format!(
-                    "tool '{}' not found",
-                    name
-                )))),
+                RpcError::invalid_params(Some(json!(format!("tool '{}' not found", name)))),
             ),
         }
     }
@@ -361,10 +358,7 @@ impl McpServer {
         let params = match params {
             Some(p) => p,
             None => {
-                return Response::error(
-                    id,
-                    RpcError::invalid_params(Some(json!("missing params"))),
-                )
+                return Response::error(id, RpcError::invalid_params(Some(json!("missing params"))))
             }
         };
 
@@ -398,10 +392,7 @@ impl McpServer {
             },
             None => Response::error(
                 id,
-                RpcError::invalid_params(Some(json!(format!(
-                    "resource '{}' not found",
-                    uri
-                )))),
+                RpcError::invalid_params(Some(json!(format!("resource '{}' not found", uri)))),
             ),
         }
     }
@@ -436,10 +427,7 @@ impl McpServer {
         let params = match params {
             Some(p) => p,
             None => {
-                return Response::error(
-                    id,
-                    RpcError::invalid_params(Some(json!("missing params"))),
-                )
+                return Response::error(id, RpcError::invalid_params(Some(json!("missing params"))))
             }
         };
 
@@ -466,10 +454,7 @@ impl McpServer {
             },
             None => Response::error(
                 id,
-                RpcError::invalid_params(Some(json!(format!(
-                    "prompt '{}' not found",
-                    name
-                )))),
+                RpcError::invalid_params(Some(json!(format!("prompt '{}' not found", name)))),
             ),
         }
     }
@@ -621,8 +606,7 @@ mod tests {
     #[test]
     fn test_initialize_preserves_request_id() {
         let server = make_server();
-        let resp =
-            server.handle_request(&req_with_id(Some(json!("abc-123")), "initialize", None));
+        let resp = server.handle_request(&req_with_id(Some(json!("abc-123")), "initialize", None));
         assert_eq!(resp.id, Some(json!("abc-123")));
     }
 
@@ -699,10 +683,7 @@ mod tests {
     #[test]
     fn test_tools_call_unknown_tool_returns_invalid_params() {
         let server = make_server();
-        let resp = server.handle_request(&req(
-            "tools/call",
-            Some(json!({"name": "nonexistent"})),
-        ));
+        let resp = server.handle_request(&req("tools/call", Some(json!({"name": "nonexistent"}))));
         let err = resp.error.unwrap();
         assert_eq!(err.code, -32602);
         assert!(err.message.contains("Invalid params"));
@@ -730,7 +711,10 @@ mod tests {
     fn test_resources_list_returns_all_resources() {
         let server = make_server();
         let resp = server.handle_request(&req("resources/list", None));
-        let resources = resp.result.unwrap()["resources"].as_array().unwrap().clone();
+        let resources = resp.result.unwrap()["resources"]
+            .as_array()
+            .unwrap()
+            .clone();
         assert_eq!(resources.len(), 1);
         assert_eq!(resources[0]["uri"], "test://static");
         assert_eq!(resources[0]["mimeType"], "application/json");
@@ -740,7 +724,10 @@ mod tests {
     fn test_resources_list_empty_when_none_registered() {
         let server = McpServer::new("empty", "1.0");
         let resp = server.handle_request(&req("resources/list", None));
-        assert_eq!(resp.result.unwrap()["resources"].as_array().unwrap().len(), 0);
+        assert_eq!(
+            resp.result.unwrap()["resources"].as_array().unwrap().len(),
+            0
+        );
     }
 
     // --- F-P1-05: resources/read ---
@@ -810,10 +797,7 @@ mod tests {
     #[test]
     fn test_prompts_get_unknown_prompt_returns_error() {
         let server = make_server();
-        let resp = server.handle_request(&req(
-            "prompts/get",
-            Some(json!({"name": "nonexistent"})),
-        ));
+        let resp = server.handle_request(&req("prompts/get", Some(json!({"name": "nonexistent"}))));
         assert_eq!(resp.error.unwrap().code, -32602);
     }
 

@@ -1,3 +1,4 @@
+import { Search } from "lucide-react";
 import { useMindMapStore } from "../store";
 import type { SidebarTab } from "../types";
 import TabProperties from "./TabProperties";
@@ -13,7 +14,15 @@ const TABS: { id: SidebarTab; label: string; short: string }[] = [
   { id: "outline", label: "大纲", short: "纲" },
 ];
 
-export default function Sidebar() {
+interface SidebarSearchProps {
+  query: string;
+  onChange: (query: string) => void;
+  onNext: () => void;
+  resultCount: number;
+  currentIndex: number;
+}
+
+export default function Sidebar({ search }: { search?: SidebarSearchProps }) {
   const activeTab = useMindMapStore((s) => s.activeTab);
   const setActiveTab = useMindMapStore((s) => s.setActiveTab);
   const collapsed = useMindMapStore((s) => s.sidebarCollapsed);
@@ -42,6 +51,31 @@ export default function Sidebar() {
 
   return (
     <div className="sidebar" style={{ width }}>
+      {search && (
+        <div className="sidebar-search">
+          <Search size={15} aria-hidden="true" />
+          <input
+            id="search-input"
+            type="text"
+            aria-label="搜索节点"
+            placeholder="搜索节点…"
+            value={search.query}
+            onChange={(event) => search.onChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") search.onNext();
+              if (event.key === "Escape") {
+                search.onChange("");
+                event.currentTarget.blur();
+              }
+            }}
+          />
+          {search.resultCount > 0 && (
+            <span className="sidebar-search-count">
+              {search.currentIndex + 1}/{search.resultCount}
+            </span>
+          )}
+        </div>
+      )}
       <div className="sidebar-tabs">
         {TABS.map((t) => (
           <button

@@ -222,7 +222,7 @@ describe("FE-MCP-BRIDGE: OB-024 zundo pause/resume", () => {
     expect(resumeSpy).not.toHaveBeenCalled();
   });
 
-  it("★OB-024★ session released 时调 temporal.resume(用户一次 Cmd+Z 撤整个会话)", async () => {
+  it("★OB-024★ session released 时调 temporal.resume（用户一次 Ctrl+Z 撤整个会话）", async () => {
     const { initLlmBridge } = await import("./operationBridge");
     await initLlmBridge();
 

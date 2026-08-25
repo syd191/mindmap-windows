@@ -12,12 +12,12 @@
 | A02 | 打开 .mmap 文件 | 已实现 |
 | A03 | 保存 .mmap(原子写 + 备份) | 已实现 |
 | A04 | 自动保存(2s 防抖) | 已实现 |
-| A05 | 撤销/重做(Cmd+Z / Cmd+Shift+Z) | 已实现 |
+| A05 | 撤销/重做(Ctrl+Z / Ctrl+Shift+Z) | 已实现 |
 | A06 | 节点添加(Tab=子 / Enter=兄) | 已实现 |
 | A07 | 节点删除(Delete/Backspace) | 已实现 |
 | A08 | 节点编辑(F2 / 双击) | 已实现 |
 | A09 | 节点拖拽(改变父子关系) | 已实现 |
-| A10 | 节点折叠(Cmd+.) | 已实现 |
+| A10 | 节点折叠(Ctrl+.) | 已实现 |
 
 ### B. 视觉增强
 
@@ -108,9 +108,9 @@
 | # | 验证项 | 用户报告的问题 | 验证方法 |
 |---|--------|--------------|---------|
 | 1 | **接管按钮工作** | 点接管无法停止 LLM | 触发 session + 点接管 + 看 banner 是否消失 |
-| 2 | **DevTools 能打开** | Cmd+Option+I 无反应 | 添加 open_devtools() 自动打开 |
+| 2 | **DevTools 能打开** | 调试入口无反应 | 添加 open_devtools() 自动打开 |
 | 3 | **LLM 写操作真生效** | create_node 后 store.content 不变 | 触发 create_node + read_mindmap 看节点是否增加 |
-| 4 | **基础 UI 渲染** | (回归)Toolbar/Canvas/Sidebar 正常 | chrome-devtools 打开 + 截图 |
+| 4 | **基础 UI 渲染** | (回归)Canvas/Sidebar/StatusBar 正常 | chrome-devtools 打开 + 截图 |
 
 ### 自动化测试矩阵
 
@@ -120,7 +120,7 @@
 │   - 全量跑,确认 0 失败                              │
 ├─────────────────────────────────────────────────────┤
 │ Step 2: 浏览器 UI(chrome-devtools + vite + mock)   │
-│   - Toolbar / Sidebar / PreferencesModal 渲染       │
+│   - Canvas / Sidebar / PreferencesModal 渲染        │
 │   - Tab 切换 / 优先级设置 / 搜索 功能                │
 │   - PreferencesModal MCP tab 内容                   │
 ├─────────────────────────────────────────────────────┤

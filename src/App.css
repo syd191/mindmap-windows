@@ -1,5 +1,3 @@
-/* 全局重置 + 主布局(毛玻璃设计系统:深色舞台 + 悬浮岛) */
-
 *,
 *::before,
 *::after {
@@ -11,42 +9,36 @@ body,
 #root {
   margin: 0;
   padding: 0;
-  height: 100%;
   width: 100%;
+  height: 100%;
   overflow: hidden;
-  font-family:
-    -apple-system,
-    "PingFang SC",
-    "Helvetica Neue",
-    Arial,
-    sans-serif;
+  font-family: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", sans-serif;
   font-size: 14px;
   color: var(--text-1);
   background: var(--bg-base);
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
   user-select: none;
 }
 
-button {
+button,
+input,
+select,
+textarea {
   font-family: inherit;
 }
 
-/* 舞台:深蓝灰渐变,四周留缝让 UI 浮岛成型 */
 .app-root {
   position: relative;
   z-index: 1;
   display: flex;
   flex-direction: column;
-  height: 100vh;
   width: 100vw;
+  height: 100vh;
   overflow: hidden;
-  padding: 10px;
-  background: var(--bg-gradient);
+  background: var(--bg-base);
 }
 
-/* stage-fx 是 z0 装饰层,其余子元素提到其上 */
-.app-root > *:not(.stage-fx) {
+.app-root > *:not(.stage-fx):not(.dialog-mask):not(.app-titlebar) {
   position: relative;
   z-index: 2;
 }
@@ -54,20 +46,20 @@ button {
 .app-main {
   flex: 1;
   display: flex;
+  min-height: 0;
   overflow: hidden;
-  min-height: 0; /* 关键：让 flex 子项可以正确 overflow */
 }
 
 .app-booting {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100vw;
   height: 100vh;
   color: var(--text-3);
-  font-size: 14px;
+  background: var(--bg-base);
 }
 
-/* mind-elixir 内部样式覆盖(深色画布) */
 .mind-elixir-wrap .map-area,
 .mind-elixir-wrap .nodes {
   background: transparent;

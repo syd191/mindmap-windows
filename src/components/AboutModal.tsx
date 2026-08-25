@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { ExternalLink, FileInput, HardDrive, X } from "lucide-react";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import "./AboutModal.css";
 
 interface Props {
@@ -6,32 +9,36 @@ interface Props {
   onClose: () => void;
 }
 
-/**
- * 关于 思维导图(玻璃模态,版本介绍能力)
- * 版本号优先读 Tauri 运行时(app 版本),失败时回落显示开发模式。
- */
+const PROJECT_URL = "https://github.com/syd191/mindmap-windows";
+
+function ProductMark() {
+  return (
+    <span className="about-product-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" />
+        <path d="m8.2 10.8 7.6-4.5M8.2 13.2l7.6 4.5" />
+      </svg>
+    </span>
+  );
+}
+
 export default function AboutModal({ open, onClose }: Props) {
-  const [version, setVersion] = useState<string>("…");
+  const [version, setVersion] = useState("…");
 
   useEffect(() => {
     if (!open) return;
     let alive = true;
-    (async () => {
-      try {
-        const { getVersion } = await import("@tauri-apps/api/app");
-        const v = await getVersion();
-        if (alive) setVersion(v);
-      } catch {
-        if (alive) setVersion("dev");
-      }
-    })();
+    void import("@tauri-apps/api/app")
+      .then(({ getVersion }) => getVersion())
+      .then((value) => { if (alive) setVersion(value); })
+      .catch(() => { if (alive) setVersion("dev"); });
     return () => { alive = false; };
   }, [open]);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -39,25 +46,35 @@ export default function AboutModal({ open, onClose }: Props) {
 
   if (!open) return null;
 
-  return (
-    <div className="about-mask" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="about-modal" role="dialog" aria-label="关于 思维导图">
-        <div className="about-logo" aria-hidden="true">
-          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#06281a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
-            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-          </svg>
+  return createPortal(
+    <div className="dialog-mask" role="presentation" onMouseDown={onClose}>
+      <section className="about-modal" role="dialog" aria-modal="true" aria-labelledby="about-title" onMouseDown={(event) => event.stopPropagation()}>
+        <header className="dialog-titlebar">
+          <div>
+            <span className="dialog-kicker">WINDOWS 桌面版</span>
+            <h2 id="about-title">关于 思维导图</h2>
+          </div>
+          <button type="button" aria-label="关闭" onClick={onClose}><X size={17} /></button>
+        </header>
+
+        <div className="about-content">
+          <div className="about-product">
+            <ProductMark />
+            <div><h3>思维导图</h3><p>版本 {version}</p></div>
+          </div>
+          <p className="about-description">一款本地优先、专为 Windows 整理思路与项目结构的桌面思维导图工具。</p>
+          <div className="about-feature-grid">
+            <div className="about-feature"><HardDrive size={18} /><div><strong>本地优先</strong><span>文档与附件保存在本机</span></div></div>
+            <div className="about-feature"><FileInput size={18} /><div><strong>XMind 兼容</strong><span>支持 .xmind 导入和导出</span></div></div>
+          </div>
         </div>
-        <h2>思维导图</h2>
-        <div className="about-version">版本 {version}</div>
-        <div className="about-copyright">为思考而生的桌面思维导图工具 · macOS</div>
-        <div className="about-actions">
-          <button className="about-btn-primary" onClick={() => { /* 检查更新:后续版本接入更新通道 */ }}>
-            检查更新
-          </button>
-          <button className="about-btn" onClick={onClose}>好</button>
-        </div>
-      </div>
-    </div>
+
+        <footer className="dialog-footer">
+          <button className="dialog-link-button" type="button" onClick={() => void openUrl(PROJECT_URL)}>项目主页 <ExternalLink size={14} /></button>
+          <button className="dialog-primary-button" type="button" onClick={onClose}>完成</button>
+        </footer>
+      </section>
+    </div>,
+    document.body,
   );
 }

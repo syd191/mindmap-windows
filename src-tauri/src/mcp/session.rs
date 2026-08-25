@@ -221,13 +221,9 @@ mod tests {
         let expired_session = Arc::new(Mutex::new(None::<String>));
         let expired_clone = expired_session.clone();
 
-        let handle = tokio::spawn(run_ttl_loop(
-            editor.clone(),
-            registry.clone(),
-            move |sid| {
-                *expired_clone.lock().unwrap() = Some(sid);
-            },
-        ));
+        let handle = tokio::spawn(run_ttl_loop(editor.clone(), registry.clone(), move |sid| {
+            *expired_clone.lock().unwrap() = Some(sid);
+        }));
 
         // 等 2s 让 TTL loop 跑两次
         tokio::time::sleep(std::time::Duration::from_millis(2100)).await;
@@ -250,13 +246,9 @@ mod tests {
 
         let fired = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let fired_clone = fired.clone();
-        let handle = tokio::spawn(run_ttl_loop(
-            editor.clone(),
-            registry.clone(),
-            move |_| {
-                fired_clone.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            },
-        ));
+        let handle = tokio::spawn(run_ttl_loop(editor.clone(), registry.clone(), move |_| {
+            fired_clone.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }));
 
         tokio::time::sleep(std::time::Duration::from_millis(1200)).await;
         handle.abort();

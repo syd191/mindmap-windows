@@ -111,7 +111,8 @@ function describeOp(op: any): string {
     case "move_node":
       return `${op.payload?.node_id ?? "?"} → ${op.payload?.to_parent_id ?? "?"}`;
     case "attach_file":
-      return (op.payload?.file_path ?? "").split("/").pop() ?? "?";
+      const path = op.payload?.file_path ?? "";
+      return path.split(/[\\/]/).pop() ?? "?";
     default:
       return "";
   }

@@ -1,8 +1,8 @@
 [package]
 name = "mindmap-app"
-version = "0.3.0"
-description = "A Tauri App"
-authors = ["you"]
+version = "0.4.0"
+description = "Local-first Windows mind mapping desktop app"
+authors = ["shishan444 and contributors"]
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
@@ -40,4 +40,3 @@ tempfile = "3"
 default = []
 # 测试时关闭默认窗口启动，避免集成测试弹出 GUI
 test-mode = []
-

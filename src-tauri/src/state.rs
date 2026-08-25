@@ -115,9 +115,13 @@ pub fn is_test_reminder(r: &crate::models::Reminder) -> bool {
     }
     // title 是已知测试占位符
     let known_test_titles = [
-        "a", "b", "target",
-        "e2e-test-r1", "O场景-待删除",
-        "测试提醒", "测试",
+        "a",
+        "b",
+        "target",
+        "e2e-test-r1",
+        "O场景-待删除",
+        "测试提醒",
+        "测试",
     ];
     if known_test_titles.contains(&r.title.as_str()) {
         return true;
@@ -146,7 +150,8 @@ fn matches_test_title_pattern(s: &str) -> bool {
         if let Some(idx) = mid.find("-r") {
             let t_id = &mid[..idx];
             let r_id = &mid[idx + 2..];
-            if !t_id.is_empty() && !r_id.is_empty()
+            if !t_id.is_empty()
+                && !r_id.is_empty()
                 && t_id.chars().all(|c| c.is_ascii_digit())
                 && r_id.chars().all(|c| c.is_ascii_digit())
             {
@@ -292,7 +297,10 @@ mod tests {
         let exists = state
             .read_reminders(|idx| idx.reminders.iter().any(|r| r.id == "target"))
             .unwrap();
-        assert!(!exists, "场景4: 并发场景下删除必须生效,不能被调度器写回覆盖");
+        assert!(
+            !exists,
+            "场景4: 并发场景下删除必须生效,不能被调度器写回覆盖"
+        );
     }
 
     /// 关键回归测试:验证 in-memory 模式真的不写盘。
@@ -306,7 +314,10 @@ mod tests {
         test_dir.push(format!(
             "mindmap-state-no-write-{}-{}",
             std::process::id(),
-            std::thread::current().name().unwrap_or("test").replace("::", "_"),
+            std::thread::current()
+                .name()
+                .unwrap_or("test")
+                .replace("::", "_"),
         ));
         let _ = std::fs::remove_dir_all(&test_dir);
         std::fs::create_dir_all(&test_dir).unwrap();
@@ -396,9 +407,7 @@ mod tests {
         for (idx, state) in states.iter().enumerate() {
             let count = state.read_reminders(|d| d.reminders.len()).unwrap();
             assert_eq!(count, 1, "state {} 应只有 1 个 reminder", idx);
-            let id = state
-                .read_reminders(|d| d.reminders[0].id.clone())
-                .unwrap();
+            let id = state.read_reminders(|d| d.reminders[0].id.clone()).unwrap();
             assert_eq!(id, format!("state-{}-r", idx));
         }
     }
@@ -417,8 +426,17 @@ mod test_detection_tests {
 
     #[test]
     fn detect_test_reminder_by_source_file() {
-        let r = make("x", "随便", "/tmp/test.mmap", "real-node", "2099-01-01T00:00:00");
-        assert!(is_test_reminder(&r), "source_file=/tmp/test.mmap 应识别为测试");
+        let r = make(
+            "x",
+            "随便",
+            "/tmp/test.mmap",
+            "real-node",
+            "2099-01-01T00:00:00",
+        );
+        assert!(
+            is_test_reminder(&r),
+            "source_file=/tmp/test.mmap 应识别为测试"
+        );
     }
 
     #[test]
@@ -429,7 +447,15 @@ mod test_detection_tests {
 
     #[test]
     fn detect_test_reminder_by_known_title() {
-        for title in ["a", "b", "target", "e2e-test-r1", "O场景-待删除", "测试提醒", "测试"] {
+        for title in [
+            "a",
+            "b",
+            "target",
+            "e2e-test-r1",
+            "O场景-待删除",
+            "测试提醒",
+            "测试",
+        ] {
             let r = make("x", title, "/real.mmap", "real-node", "2099-01-01T00:00:00");
             assert!(is_test_reminder(&r), "title={} 应识别为测试", title);
         }
@@ -437,7 +463,14 @@ mod test_detection_tests {
 
     #[test]
     fn detect_test_reminder_by_pattern_title() {
-        for title in ["test-0", "test-99", "t0-r0", "t9-r19", "state-0-r", "state-4-r"] {
+        for title in [
+            "test-0",
+            "test-99",
+            "t0-r0",
+            "t9-r19",
+            "state-0-r",
+            "state-4-r",
+        ] {
             let r = make("x", title, "/real.mmap", "real-node", "2099-01-01T00:00:00");
             assert!(is_test_reminder(&r), "title={} 应识别为测试", title);
         }
@@ -445,7 +478,13 @@ mod test_detection_tests {
 
     #[test]
     fn detect_test_reminder_by_trigger_at() {
-        let r = make("x", "随便", "/real.mmap", "real-node", "2026-07-19T10:00:00");
+        let r = make(
+            "x",
+            "随便",
+            "/real.mmap",
+            "real-node",
+            "2026-07-19T10:00:00",
+        );
         assert!(is_test_reminder(&r), "trigger_at=测试固定时间 应识别为测试");
     }
 
@@ -454,9 +493,27 @@ mod test_detection_tests {
         // 真实 reminder 的各种典型情况,不应被误判
         let cases = vec![
             // ("id", "title", "source", "node_id", "trigger_at")
-            make("uuid-1", "周会", "/Users/ss/docs/work.mmap", "abc-123", "2099-12-31T09:00:00"),
-            make("uuid-2", "复习 React", "/Users/ss/docs/learn.mmap", "node-xyz", "2099-11-01T20:00:00"),
-            make("uuid-3", "提交报告", "/Users/ss/docs/report.mmap", "real-id", "2099-10-15T14:30:00"),
+            make(
+                "uuid-1",
+                "周会",
+                "/Users/ss/docs/work.mmap",
+                "abc-123",
+                "2099-12-31T09:00:00",
+            ),
+            make(
+                "uuid-2",
+                "复习 React",
+                "/Users/ss/docs/learn.mmap",
+                "node-xyz",
+                "2099-11-01T20:00:00",
+            ),
+            make(
+                "uuid-3",
+                "提交报告",
+                "/Users/ss/docs/report.mmap",
+                "real-id",
+                "2099-10-15T14:30:00",
+            ),
         ];
         for r in cases {
             assert!(!is_test_reminder(&r), "真实 reminder 不应被误判: {:?}", r);
@@ -469,14 +526,56 @@ mod test_detection_tests {
             version: "1.0.0".into(),
             reminders: vec![
                 // 真实
-                make("uuid-1", "周会", "/work.mmap", "node-1-a", "2099-01-01T09:00:00"),
-                make("uuid-2", "学习", "/learn.mmap", "node-2-b", "2099-01-02T10:00:00"),
+                make(
+                    "uuid-1",
+                    "周会",
+                    "/work.mmap",
+                    "node-1-a",
+                    "2099-01-01T09:00:00",
+                ),
+                make(
+                    "uuid-2",
+                    "学习",
+                    "/learn.mmap",
+                    "node-2-b",
+                    "2099-01-02T10:00:00",
+                ),
                 // 测试(各种标记)
-                make("test-a", "a", "/tmp/test.mmap", "node-1", "2026-07-19T10:00:00"),
-                make("test-b", "target", "/real.mmap", "node-1", "2099-01-01T09:00:00"),
-                make("test-c", "随便", "/tmp/test.mmap", "node-1", "2099-01-01T09:00:00"),
-                make("test-d", "test-42", "/real.mmap", "node-x", "2099-01-01T09:00:00"),
-                make("test-e", "t3-r5", "/real.mmap", "node-x", "2099-01-01T09:00:00"),
+                make(
+                    "test-a",
+                    "a",
+                    "/tmp/test.mmap",
+                    "node-1",
+                    "2026-07-19T10:00:00",
+                ),
+                make(
+                    "test-b",
+                    "target",
+                    "/real.mmap",
+                    "node-1",
+                    "2099-01-01T09:00:00",
+                ),
+                make(
+                    "test-c",
+                    "随便",
+                    "/tmp/test.mmap",
+                    "node-1",
+                    "2099-01-01T09:00:00",
+                ),
+                make(
+                    "test-d",
+                    "test-42",
+                    "/real.mmap",
+                    "node-x",
+                    "2099-01-01T09:00:00",
+                ),
+                make(
+                    "test-e",
+                    "t3-r5",
+                    "/real.mmap",
+                    "node-x",
+                    "2099-01-01T09:00:00",
+                ),
             ],
         };
 
@@ -494,11 +593,26 @@ mod test_detection_tests {
         let idx = ReminderIndex {
             version: "1.0.0".into(),
             reminders: vec![
-                make("uuid-1", "周会", "/work.mmap", "node-1-a", "2099-01-01T09:00:00"),
-                make("uuid-2", "学习", "/learn.mmap", "node-2-b", "2099-01-02T10:00:00"),
+                make(
+                    "uuid-1",
+                    "周会",
+                    "/work.mmap",
+                    "node-1-a",
+                    "2099-01-01T09:00:00",
+                ),
+                make(
+                    "uuid-2",
+                    "学习",
+                    "/learn.mmap",
+                    "node-2-b",
+                    "2099-01-02T10:00:00",
+                ),
             ],
         };
-        assert!(filter_test_reminders(&idx).is_none(), "无测试数据不应触发清理");
+        assert!(
+            filter_test_reminders(&idx).is_none(),
+            "无测试数据不应触发清理"
+        );
     }
 
     #[test]
@@ -507,6 +621,9 @@ mod test_detection_tests {
             version: "1.0.0".into(),
             reminders: vec![],
         };
-        assert!(filter_test_reminders(&idx).is_none(), "空 index 不应触发清理");
+        assert!(
+            filter_test_reminders(&idx).is_none(),
+            "空 index 不应触发清理"
+        );
     }
 }

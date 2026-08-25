@@ -1,18 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
-import Toolbar from "./components/Toolbar";
 import MindMapCanvas from "./components/MindMapCanvas";
 import Sidebar from "./components/Sidebar";
 import StatusBar from "./components/StatusBar";
 import AboutModal from "./components/AboutModal";
+import HelpModal from "./components/HelpModal";
+import { AppMenuBar, CompactTitleBar } from "./components/AppMenuBar";
 import ReminderToast from "./components/ReminderToast";
 import { useMindMapStore, undo, redo, getHistoryInfo } from "./store";
 import { useAutoSave } from "./hooks/useAutoSave";
 import { exportPng } from "./hooks/usePngExport";
 import { useWindowState } from "./hooks/useWindowState";
-import { useSubWindowCloseGuard } from "./hooks/useSubWindowCloseGuard";
 import { useMcpBridge } from "./mcp/mcpBridge";
 import { initLlmBridge } from "./mcp/operationBridge";
 import LlmSessionBanner from "./components/LlmSessionBanner";
@@ -23,7 +23,15 @@ import {
   logState,
 } from "./utils/devLogger";
 import { isTauri, warnBrowserModeOnce } from "./utils/tauriEnv";
+import {
+  fileNameFromPath,
+  fileStemFromPath,
+  joinPath,
+  parentDirectory,
+  safeFileName,
+} from "./utils/pathUtils";
 import type { Config, Content, Priority, Reminder } from "./types";
+import { applyTheme, watchSystemTheme, type AppThemeMode } from "./utils/theme";
 import "./theme/tokens.css";
 import "./App.css";
 
@@ -34,6 +42,7 @@ warnBrowserModeOnce();
 function App() {
   const [booted, setBooted] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResultIds, setSearchResultIds] = useState<string[]>([]);
   const [searchIndex, setSearchIndex] = useState(0);
@@ -42,6 +51,43 @@ function App() {
   const setConfig = useMindMapStore((s) => s.setConfig);
   const setAllReminders = useMindMapStore((s) => s.setAllReminders);
   const mindInstanceRef = useRef<any>(null);
+  const menuActionsRef = useRef<Record<string, () => void>>({});
+
+  // Windows 版采用单主窗口文档流：与 Photoshop 一样，文件菜单直接在当前
+  // 工作区新建/打开文档。这样也规避 WebView2 动态创建第二窗口时的白屏问题。
+  const replaceCurrentDocument = useCallback(async (
+    mode: "new" | "open",
+    mmapPath?: string | null,
+  ): Promise<boolean> => {
+    const state = useMindMapStore.getState();
+    if (state.dirty && !confirm("当前文档有未保存的修改，是否继续？")) return false;
+
+    if (mode === "open") {
+      if (!mmapPath) throw new Error("打开文档时缺少文件路径");
+      const content = await invoke<Content>("open_mmap", { path: mmapPath });
+      const name = fileStemFromPath(mmapPath, ".mmap") || "未命名";
+      state.setContent(content);
+      state.setFilePath(mmapPath);
+      await invoke("add_recent_file", { path: mmapPath, name });
+      await invoke("set_last_opened_file", { path: mmapPath });
+      await invoke("update_last_dirs", {
+        openDir: parentDirectory(mmapPath),
+        exportDir: null,
+        importDir: null,
+      });
+      try {
+        await getCurrentWindow().setTitle(`思维导图 - ${fileNameFromPath(mmapPath)}`);
+      } catch { /* 浏览器测试环境忽略 */ }
+    } else {
+      const content = await invoke<Content>("new_mmap", { topic: "中心主题" });
+      state.setContent(content);
+      state.setFilePath(null);
+      try {
+        await getCurrentWindow().setTitle("思维导图 - 新建文档");
+      } catch { /* 浏览器测试环境忽略 */ }
+    }
+    return true;
+  }, []);
 
   // 启用自动保存（防抖 2 秒）
   useAutoSave();
@@ -63,8 +109,14 @@ function App() {
     const root = document.documentElement;
     root.style.setProperty("--node-font-size", `${uiPrefs?.font_size ?? 14}px`);
     root.style.setProperty("--node-font-family", uiPrefs?.font_family?.trim() || "inherit");
-    root.style.setProperty("--node-color", uiPrefs?.font_color?.trim() || "#f2f4f7");
+    if (uiPrefs?.font_color?.trim()) {
+      root.style.setProperty("--node-color", uiPrefs.font_color.trim());
+    } else {
+      root.style.removeProperty("--node-color");
+    }
   }, [uiPrefs?.font_size, uiPrefs?.font_family, uiPrefs?.font_color]);
+
+  useEffect(() => watchSystemTheme(uiPrefs?.theme), [uiPrefs?.theme]);
 
   // LLM 持锁时锁定画布(加 llm-active class)
   const llmSession = useMindMapStore((s) => s.llmSession);
@@ -78,11 +130,15 @@ function App() {
     }
   }, [llmSession]);
 
-  // 全局快捷键：Cmd+Z 撤销 / Cmd+Shift+Z 重做
+  // 全局快捷键：Ctrl+Z 撤销 / Ctrl+Shift+Z 重做
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const meta = e.metaKey || e.ctrlKey;
-      if (!meta) return;
+      if (e.key === "F1") {
+        e.preventDefault();
+        menuActionsRef.current.help?.();
+        return;
+      }
+      if (!e.ctrlKey) return;
       const key = e.key.toLowerCase();
       if (key === "z" && !e.shiftKey) {
         e.preventDefault();
@@ -102,15 +158,31 @@ function App() {
         e.preventDefault();
         const info = getHistoryInfo();
         if (info.canRedo) redo();
+      } else if (key === "f") {
+        e.preventDefault();
+        focusNodeSearch();
+      } else if (key === "n") {
+        e.preventDefault();
+        menuActionsRef.current.new?.();
+      } else if (key === "o") {
+        e.preventDefault();
+        menuActionsRef.current.open?.();
+      } else if (key === "s") {
+        e.preventDefault();
+        menuActionsRef.current.save?.();
+      } else if (key === ",") {
+        e.preventDefault();
+        menuActionsRef.current.prefs?.();
+      } else if (key === "\\") {
+        e.preventDefault();
+        menuActionsRef.current["toggle-sidebar"]?.();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // 多窗口模式:根据 URL 参数决定加载哪个文档
-  // 主窗口(label="main"):恢复 last_opened_file 或显示空
-  // 子窗口(label="doc-N"):按 URL ?mode=open&mmap=/path 或 ?mode=new 加载
+  // 主窗口启动时恢复上次文档；没有可恢复文件就创建空白文档。
   useEffect(() => {
     (async () => {
       try {
@@ -122,62 +194,26 @@ function App() {
         const cfg = await invoke<Config>("get_config");
         setConfig(cfg);
 
-        // 解析当前窗口 label + URL 参数
-        // mock 环境(getCurrentWindow 可能 throw)容错:默认 "main"
-        let label = "main";
-        try {
-          label = getCurrentWindow().label;
-        } catch {
-          // 浏览器/测试环境
-        }
-        const url = new URL(window.location.href);
-        const mode = url.searchParams.get("mode");
-        const mmapPath = url.searchParams.get("mmap");
-        logState("window.boot", { label, mode, mmapPath });
+        logState("window.boot", { label: "main" });
 
-        if (label === "main" && !mode) {
-          // 主窗口无参数:恢复 last_opened_file
-          let restored = false;
-          if (cfg.last_opened_file) {
-            const exists = await invoke<boolean>("path_exists", { path: cfg.last_opened_file });
-            if (exists) {
-              try {
-                const c = await invoke<Content>("open_mmap", { path: cfg.last_opened_file });
-                setContent(c);
-                setFilePath(cfg.last_opened_file);
-                restored = true;
-              } catch (e) {
-                console.error("[App] 主窗口恢复上次文件失败", e);
-              }
+        let restored = false;
+        if (cfg.last_opened_file) {
+          const exists = await invoke<boolean>("path_exists", { path: cfg.last_opened_file });
+          if (exists) {
+            try {
+              const c = await invoke<Content>("open_mmap", { path: cfg.last_opened_file });
+              setContent(c);
+              setFilePath(cfg.last_opened_file);
+              restored = true;
+            } catch (e) {
+              console.error("[App] 恢复上次文件失败", e);
             }
           }
-          if (!restored) {
-            const c = await invoke<Content>("new_mmap", { topic: "中心主题" });
-            setContent(c);
-            setFilePath(null);
-          }
-        } else if (mode === "open" && mmapPath) {
-          // 子窗口打开已有文件
-          const c = await invoke<Content>("open_mmap", { path: mmapPath });
-          setContent(c);
-          setFilePath(mmapPath);
-          try {
-            await getCurrentWindow().setTitle(`思维导图 - ${mmapPath.split("/").pop()}`);
-          } catch {
-            // 测试环境忽略
-          }
-        } else {
-          // 子窗口新建空白(mode === "new" 或无参)
+        }
+        if (!restored) {
           const c = await invoke<Content>("new_mmap", { topic: "中心主题" });
           setContent(c);
           setFilePath(null);
-          if (label !== "main") {
-            try {
-              await getCurrentWindow().setTitle("思维导图 - 新建文档");
-            } catch {
-              // 测试环境忽略
-            }
-          }
         }
       } catch (e) {
         console.error("[App] 启动失败", e);
@@ -188,9 +224,7 @@ function App() {
   }, [setContent, setFilePath, setConfig]);
 
 
-  // === 加载全局 reminders(每窗口都加载,用于画布渲染沙漏) ===
-  // 多窗口模式:每窗口都需要画布沙漏标识,所以每窗口都加载 reminders 全量
-  // 但**只在主窗口启动 60s 定时器**(避免 N 窗口 N 个定时器并发请求)
+  // === 加载全局 reminders,用于画布渲染沙漏 ===
   useEffect(() => {
     let timer: number | undefined;
     if (!isTauri()) return;
@@ -214,16 +248,7 @@ function App() {
     };
   }, [setAllReminders]);
 
-  // === 子窗口关闭按钮处理(关键修复,OB-016 / VP-MULTIWINDOW-CLOSE)===
-  // 历史 bug:7b21334(关闭按钮失效) / 4886a58(close 无限循环)
-  // 修复:前端主动监听 close request,子窗口强制 destroy(绕过 Tauri 默认流程)
-  // 详见 useSubWindowCloseGuard 的回归测试
-  useSubWindowCloseGuard();
-
-  // === 原生菜单动作分发(F2 单导航:macOS 系统菜单 → menu-action 事件桥) ===
-  // Rust 侧 on_menu_event 定向 emit 到焦点窗口;此处映射到既有 handler。
-  // handlers 经 ref 保持最新(effect 只挂载一次)。
-  const menuActionsRef = useRef<Record<string, () => void>>({});
+  // 偏好设置在独立窗口保存后，刷新主窗口配置与主题。
   useEffect(() => {
     if (!isTauri()) return;
     let un: (() => void) | undefined;
@@ -236,73 +261,56 @@ function App() {
             setConfig(cfg);
           } catch { /* 忽略 */ }
         });
-        un = await listen<string>("menu-action", (ev) => {
-          try {
-            const id = ev.payload;
-            if (id.startsWith("open-recent:")) {
-              const st = useMindMapStore.getState();
-              void import("./utils/openRecentFile").then(({ openRecentFile }) =>
-                openRecentFile(id.slice("open-recent:".length), st.dirty, {
-                  invoke: invoke as any,
-                }).catch((e) => {
-                  console.error("[menu] 打开最近文件失败", e);
-                  alert("打开失败: " + e);
-                }),
-              );
-              return;
-            }
-            menuActionsRef.current[id]?.();
-          } catch (err) {
-            console.error("[menu] 动作执行失败", ev.payload, err);
-          }
-        });
       } catch (e) {
-        console.warn("[menu] 事件监听不可用", e);
+        console.warn("[prefs] 配置刷新事件不可用", e);
       }
     })();
     return () => un?.();
   }, []);
 
-  // 多窗口模式:点"新建"创建新窗口(当前窗口不动)
-  // 这是 XMind 模式 — 每个文档独立窗口
+  // 托盘“新建”和文件关联二次启动仍由 Rust 送达主窗口，不再创建动态 WebView。
+  useEffect(() => {
+    if (!isTauri()) return;
+    let un: (() => void) | undefined;
+    (async () => {
+      const { listen } = await import("@tauri-apps/api/event");
+      un = await listen<{ mode: "new" | "open"; mmapPath?: string | null }>(
+        "document-requested",
+        (event) => {
+          void replaceCurrentDocument(event.payload.mode, event.payload.mmapPath).catch((error) => {
+            console.error("[document] 切换文档失败", error);
+            alert("打开文档失败: " + error);
+          });
+        },
+      );
+    })().catch((error) => console.warn("[document] 监听文档请求失败", error));
+    return () => un?.();
+  }, [replaceCurrentDocument]);
+
+  // 在当前工作区新建文档。
   const handleNew = async () => {
     try {
-      await invoke("create_new_window", { mode: "new", mmapPath: null });
+      await replaceCurrentDocument("new");
     } catch (e) {
-      console.error("[App] 创建新窗口失败", e);
-      alert("创建新窗口失败: " + e);
+      console.error("[App] 新建文档失败", e);
+      alert("新建文档失败: " + e);
     }
   };
 
-  // 多窗口模式:点"打开"在**新窗口**打开文件(当前窗口不动)
-  const handleOpen = async () => {
+  // 在当前工作区打开原生 .mmap 文档包。
+  const handleOpenMmap = async () => {
     const state0 = useMindMapStore.getState();
-    if (state0.dirty && !confirm("当前文档有未保存的修改,是否继续打开?")) return;
     const cfg = state0.config;
+    // 原项目的 .mmap 是一个 package 目录；Windows 文件选择器需按目录选择。
     const selected = await openDialog({
       defaultPath: cfg?.last_open_dir ?? undefined,
-      filters: [{ name: "思维导图", extensions: ["mmap"] }],
+      directory: true,
       multiple: false,
+      title: "选择 .mmap 思维导图文件夹",
     });
     if (typeof selected !== "string" || !selected) return;
     try {
-      // 检查是否已有窗口打开同文件(避免多窗口编辑同文件冲突)
-      const windows = await invoke<Array<{ label: string; title: string }>>("list_windows");
-      const title = selected.split("/").pop()?.replace(/\.mmap$/, "") || "未命名";
-      // 简单匹配:窗口 title 包含文件 stem
-      const existing = windows.find((w) => w.title.includes(title));
-      if (existing) {
-        // 已有窗口,激活它
-        await invoke("focus_window", { label: existing.label });
-        return;
-      }
-      // 记录最近文件 + 创建新窗口
-      await invoke("add_recent_file", { path: selected, name: title });
-      await invoke("set_last_opened_file", { path: selected });
-      invoke("rebuild_menu").catch(() => {});   // 刷新系统菜单最近文件子菜单
-      const dir = selected.split("/").slice(0, -1).join("/");
-      await invoke("update_last_dirs", { openDir: dir, exportDir: null, importDir: null });
-      await invoke("create_new_window", { mode: "open", mmapPath: selected });
+      await replaceCurrentDocument("open", selected);
     } catch (e) {
       console.error("[App] 打开失败", e);
       alert("打开失败: " + e);
@@ -318,9 +326,7 @@ function App() {
       if (!path) {
         const cfg = state.config;
         const defaultName = "新建思维导图.mmap";
-        const defaultPath = cfg?.default_new_file_dir
-          ? `${cfg.default_new_file_dir}/${defaultName}`
-          : defaultName;
+        const defaultPath = joinPath(cfg?.default_new_file_dir, defaultName);
         const selected = await saveDialog({
           defaultPath: defaultPath,
           filters: [{ name: "思维导图", extensions: ["mmap"] }],
@@ -347,10 +353,9 @@ function App() {
         console.warn("[save] invoke 期间检测到新改动,保留 dirty=true 等待下次自动保存");
       }
       // 添加到最近文件
-      const name = path.split("/").pop()?.replace(/\.mmap$/, "") || "未命名";
+      const name = fileStemFromPath(path, ".mmap") || "未命名";
       await invoke("add_recent_file", { path, name });
       await invoke("set_last_opened_file", { path });
-      invoke("rebuild_menu").catch(() => {});   // 刷新系统菜单最近文件子菜单
     } catch (e) {
       console.error("[App] 保存失败", e);
       state.setSaveStatus("error");
@@ -443,7 +448,7 @@ function App() {
       });
       if (!filePath) return;
       await invoke("save_bytes", { path: filePath, data: bytes });
-      const dir = filePath.split("/").slice(0, -1).join("/");
+      const dir = parentDirectory(filePath);
       await invoke("update_last_dirs", { openDir: null, exportDir: dir, importDir: null });
     } catch (e) {
       console.error("[App] SVG 导出失败", e);
@@ -468,10 +473,8 @@ function App() {
     if (!state.content) return;
     try {
       const md = await invoke<string>("export_markdown", { content: state.content });
-      const defaultName = `${state.content.root.topic || "思维导图"}.md`;
-      const defaultPath = state.config?.last_export_dir
-        ? `${state.config.last_export_dir}/${defaultName}`
-        : defaultName;
+      const defaultName = `${safeFileName(state.content.root.topic)}.md`;
+      const defaultPath = joinPath(state.config?.last_export_dir, defaultName);
       const filePath = await saveDialog({
         defaultPath,
         filters: [{ name: "Markdown", extensions: ["md"] }],
@@ -482,7 +485,7 @@ function App() {
         path: filePath,
         data: Array.from(bytes),
       });
-      const dir = filePath.split("/").slice(0, -1).join("/");
+      const dir = parentDirectory(filePath);
       if (dir) {
         await invoke("update_last_dirs", {
           openDir: null,
@@ -498,6 +501,7 @@ function App() {
 
   const handleImportMarkdown = async () => {
     const state = useMindMapStore.getState();
+    if (state.dirty && !confirm("当前文档有未保存的修改，是否继续打开其他文件？")) return;
     try {
       const selected = await openDialog({
         defaultPath: state.config?.last_import_dir ?? undefined,
@@ -508,7 +512,8 @@ function App() {
       const c = await invoke<Content>("import_markdown_file", { path: selected });
       setContent(c);
       setFilePath(null);
-      const dir = selected.split("/").slice(0, -1).join("/");
+      useMindMapStore.getState().markDirty();
+      const dir = parentDirectory(selected);
       if (dir) {
         await invoke("update_last_dirs", {
           openDir: null,
@@ -528,10 +533,8 @@ function App() {
     if (!state.content) return;
     try {
       const opml = await invoke<string>("export_opml", { content: state.content });
-      const defaultName = `${state.content.root.topic || "思维导图"}.opml`;
-      const defaultPath = state.config?.last_export_dir
-        ? `${state.config.last_export_dir}/${defaultName}`
-        : defaultName;
+      const defaultName = `${safeFileName(state.content.root.topic)}.opml`;
+      const defaultPath = joinPath(state.config?.last_export_dir, defaultName);
       const filePath = await saveDialog({
         defaultPath,
         filters: [{ name: "OPML", extensions: ["opml"] }],
@@ -542,7 +545,7 @@ function App() {
         path: filePath,
         data: Array.from(bytes),
       });
-      const dir = filePath.split("/").slice(0, -1).join("/");
+      const dir = parentDirectory(filePath);
       if (dir) {
         await invoke("update_last_dirs", {
           openDir: null,
@@ -558,6 +561,7 @@ function App() {
 
   const handleImportOpml = async () => {
     const state = useMindMapStore.getState();
+    if (state.dirty && !confirm("当前文档有未保存的修改，是否继续打开其他文件？")) return;
     try {
       const selected = await openDialog({
         defaultPath: state.config?.last_import_dir ?? undefined,
@@ -568,7 +572,8 @@ function App() {
       const c = await invoke<Content>("import_opml_file", { path: selected });
       setContent(c);
       setFilePath(null);
-      const dir = selected.split("/").slice(0, -1).join("/");
+      useMindMapStore.getState().markDirty();
+      const dir = parentDirectory(selected);
       if (dir) {
         await invoke("update_last_dirs", {
           openDir: null,
@@ -582,24 +587,147 @@ function App() {
     }
   };
 
-  menuActionsRef.current = {
+  const handleExportXmind = async () => {
+    const state = useMindMapStore.getState();
+    if (!state.content) return;
+    try {
+      const defaultName = `${safeFileName(state.content.root.topic)}.xmind`;
+      const filePath = await saveDialog({
+        defaultPath: joinPath(state.config?.last_export_dir, defaultName),
+        filters: [{ name: "XMind", extensions: ["xmind"] }],
+      });
+      if (!filePath) return;
+
+      // XMind processing is intentionally lazy-loaded; ZIP/XML code is not part of startup.
+      const { exportXMind } = await import("./utils/xmind");
+      const bytes = await exportXMind(state.content);
+      await invoke("save_bytes", { path: filePath, data: Array.from(bytes) });
+      const dir = parentDirectory(filePath);
+      if (dir) {
+        await invoke("update_last_dirs", {
+          openDir: null,
+          exportDir: dir,
+          importDir: null,
+        });
+      }
+    } catch (e) {
+      console.error("[App] XMind 导出失败", e);
+      alert("XMind 导出失败: " + e);
+    }
+  };
+
+  const handleImportXmind = async () => {
+    const state = useMindMapStore.getState();
+    if (state.dirty && !confirm("当前文档有未保存的修改，是否继续打开其他文件？")) return;
+    try {
+      const selected = await openDialog({
+        defaultPath: state.config?.last_import_dir ?? undefined,
+        filters: [{ name: "XMind", extensions: ["xmind"] }],
+        multiple: false,
+      });
+      if (typeof selected !== "string" || !selected) return;
+
+      const raw = await invoke<number[]>("read_bytes", { path: selected });
+      const { importXMind } = await import("./utils/xmind");
+      const result = await importXMind(Uint8Array.from(raw));
+      setContent(result.content);
+      setFilePath(null);
+      useMindMapStore.getState().markDirty();
+
+      const dir = parentDirectory(selected);
+      if (dir) {
+        await invoke("update_last_dirs", {
+          openDir: null,
+          exportDir: null,
+          importDir: dir,
+        });
+      }
+      if (result.sheetCount > 1) {
+        alert(
+          `该 XMind 文件包含 ${result.sheetCount} 个画布，已导入第一个画布“${result.importedSheetTitle}”。`,
+        );
+      }
+    } catch (e) {
+      console.error("[App] XMind 导入失败", e);
+      alert("XMind 导入失败: " + e);
+    }
+  };
+
+  const handleImportFreemind = async () => {
+    const state = useMindMapStore.getState();
+    if (state.dirty && !confirm("当前文档有未保存的修改，是否继续打开其他文件？")) return;
+    try {
+      const selected = await openDialog({
+        defaultPath: state.config?.last_import_dir ?? undefined,
+        filters: [{ name: "FreeMind", extensions: ["mm"] }],
+        multiple: false,
+      });
+      if (typeof selected !== "string" || !selected) return;
+
+      const c = await invoke<Content>("import_freemind_file", { path: selected });
+      setContent(c);
+      setFilePath(null);
+      useMindMapStore.getState().markDirty();
+      const dir = parentDirectory(selected);
+      if (dir) {
+        await invoke("update_last_dirs", {
+          openDir: null,
+          exportDir: null,
+          importDir: dir,
+        });
+      }
+    } catch (e) {
+      console.error("[App] FreeMind 打开失败", e);
+      alert("FreeMind 文件打开失败: " + e);
+    }
+  };
+
+  const handleOpenRecent = (path: string) => {
+    void replaceCurrentDocument("open", path).catch((error) => {
+      console.error("[menu] 打开最近文件失败", error);
+      alert("打开失败: " + error);
+    });
+  };
+
+  const handleThemeChange = (theme: AppThemeMode) => {
+    applyTheme(theme);
+    const current = useMindMapStore.getState().config;
+    if (!current) return;
+    const next = structuredClone(current);
+    next.ui.theme = theme;
+    setConfig(next);
+    void invoke("save_config_command", { cfg: next }).catch((error) => {
+      console.error("[theme] 保存主题失败", error);
+    });
+  };
+
+  const menuActions: Record<string, () => void> = {
     new: handleNew,
-    open: handleOpen,
+    open: handleOpenMmap,
     save: handleSave,
     "export-png": handleExportPng,
     "export-svg": handleExportSvg,
     "export-markdown": handleExportMarkdown,
     "export-opml": handleExportOpml,
+    "export-xmind": handleExportXmind,
     "import-markdown": handleImportMarkdown,
     "import-opml": handleImportOpml,
+    "import-xmind": handleImportXmind,
+    "import-freemind": handleImportFreemind,
     "prio-p0": () => handleSetPriority("P0"),
     "prio-p1": () => handleSetPriority("P1"),
     "prio-p2": () => handleSetPriority("P2"),
     "prio-p3": () => handleSetPriority("P3"),
     about: () => setAboutOpen(true),
+    help: () => setHelpOpen(true),
     prefs: () => { invoke("open_preference_window").catch((e) => console.error("[menu] 打开偏好设置失败", e)); },
+    quit: () => { invoke("quit_app").catch((e) => console.error("[menu] 退出失败", e)); },
+    "theme-system": () => handleThemeChange("system"),
+    "theme-dark": () => handleThemeChange("dark"),
+    "theme-light": () => handleThemeChange("light"),
     undo: () => undo(),
     redo: () => redo(),
+    "find-node": focusNodeSearch,
     "toggle-sidebar": () => useMindMapStore.getState().toggleSidebar(),
     "edit-text": () => {
       const mind = useMindMapStore.getState().mindInstance;
@@ -626,46 +754,55 @@ function App() {
       if (mind?.layout) { mind.layout(); if (mind.toCenter) mind.toCenter(); }
     },
   };
+  menuActionsRef.current = menuActions;
 
   if (!booted) {
-    return <div className="app-booting">加载中...</div>;
+    return <div className="app-root platform-windows"><CompactTitleBar title="思维导图" /><div className="app-booting">加载中...</div></div>;
   }
 
   return (
-    <div className="app-root">
-      {/* 舞台装饰层:三枚同族冷色光斑 + 点阵 + 渐晕(z-index 0,内容 z-index 1+) */}
-      <div className="stage-fx" aria-hidden="true">
-        <div className="glow-orb orb-blue"></div>
-        <div className="glow-orb orb-purple"></div>
-        <div className="glow-orb orb-green"></div>
-        <div className="dot-grid"></div>
-        <div className="vignette"></div>
-      </div>
-      <Toolbar
-        onNew={handleNew}
-        onOpen={handleOpen}
-        onSave={handleSave}
-        searchQuery={searchQuery}
-        onSearchChange={handleSearchChange}
-        onSearchNext={handleSearchNext}
-        searchResultCount={searchResultIds.length}
-        searchCurrentIndex={searchIndex}
+    <div className="app-root platform-windows">
+      <AppMenuBar
+        theme={uiPrefs?.theme ?? "system"}
+        onCommand={(command) => menuActions[command]?.()}
+        onOpenRecent={handleOpenRecent}
       />
+      {/* Windows 实色画布只保留轻量点阵，不使用透明或模糊层。 */}
+      <div className="stage-fx" aria-hidden="true">
+        <div className="dot-grid"></div>
+      </div>
       <div className="app-main">
         <MindMapCanvas
           onCreateInstance={(mind) => {
             mindInstanceRef.current = mind;
           }}
         />
-        <Sidebar />
+        <Sidebar
+          search={{
+            query: searchQuery,
+            onChange: handleSearchChange,
+            onNext: handleSearchNext,
+            resultCount: searchResultIds.length,
+            currentIndex: searchIndex,
+          }}
+        />
       </div>
       <StatusBar />
       <AboutModal open={aboutOpen} onClose={() => setAboutOpen(false)} />
+      <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
       <ReminderToast />
       <LlmSessionBanner />
       <LlmOperationHistory />
     </div>
   );
+}
+
+/** 聚焦节点搜索；Windows 折叠侧栏时先展开，再等 React 渲染输入框。 */
+function focusNodeSearch() {
+  if (useMindMapStore.getState().sidebarCollapsed) {
+    useMindMapStore.getState().toggleSidebar();
+  }
+  window.setTimeout(() => document.getElementById("search-input")?.focus(), 0);
 }
 
 /** 菜单动作 helper:当前选中节点(currentNodes 优先,fallback DOM selected) */

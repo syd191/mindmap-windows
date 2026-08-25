@@ -54,7 +54,6 @@ export function makeConfig(overrides: Partial<Config> = {}): Config {
       font_family: undefined,
       font_size: 14,
       show_minimap: true,
-      show_toolbar: true,
       ...overrides.ui,
     },
     auto_save_interval_sec: overrides.auto_save_interval_sec ?? 2,

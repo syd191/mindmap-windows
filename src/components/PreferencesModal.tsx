@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Config } from "../types";
+import { CompactTitleBar } from "./AppMenuBar";
+import { watchSystemTheme } from "../utils/theme";
 import "./PreferencesModal.css";
 
 type Tab = "general" | "reminder" | "appearance" | "export" | "mcp";
@@ -24,9 +26,9 @@ export default function PreferencesView() {
   const closeWindow = async () => {
     try {
       const { getCurrentWindow } = await import("@tauri-apps/api/window");
-      await getCurrentWindow().destroy();
+      await getCurrentWindow().hide();
     } catch (e) {
-      console.error("[prefs] 关闭窗口失败(检查 allow-destroy 权限)", e);
+      console.error("[prefs] 隐藏窗口失败(检查 allow-hide 权限)", e);
     }
   };
 
@@ -35,6 +37,11 @@ export default function PreferencesView() {
       .then((c) => setDraft(c))
       .catch((e) => setError(String(e)));
   }, []);
+
+  useEffect(() => {
+    if (!draft) return;
+    return watchSystemTheme(draft.ui.theme);
+  }, [draft?.ui.theme]);
 
   // Esc 关窗(escape-routes)
   useEffect(() => {
@@ -48,6 +55,7 @@ export default function PreferencesView() {
   if (!draft) {
     return (
       <div className="prefs-window">
+        <CompactTitleBar title="偏好设置" onClose={() => void closeWindow()} />
         <div className="prefs-loading">{error ? "配置加载失败" : "加载中…"}</div>
       </div>
     );
@@ -83,6 +91,7 @@ export default function PreferencesView() {
 
   return (
     <div className="prefs-window">
+      <CompactTitleBar title="偏好设置" onClose={() => void closeWindow()} />
       <div className="prefs-tabs">
         {TABS.map((t) => (
           <button
@@ -142,7 +151,7 @@ function GeneralTab({ draft, update }: TabProps) {
         <input
           type="text"
           value={draft.default_new_file_dir || ""}
-          placeholder="如 /Users/ss/Documents/MindMaps"
+          placeholder={"如 C:\\Users\\用户名\\Documents\\MindMaps"}
           onChange={(e) =>
             update((c) => {
               c.default_new_file_dir = e.target.value || undefined;
@@ -268,7 +277,7 @@ function ReminderTab({ draft, update }: TabProps) {
             })
           }
         />
-        <span>触发 macOS 系统通知（通知中心）</span>
+        <span>触发 Windows 系统通知</span>
       </label>
     </div>
   );
@@ -313,7 +322,7 @@ function AppearanceTab({ draft, update }: TabProps) {
         <input
           type="text"
           value={draft.ui.font_family || ""}
-          placeholder="PingFang SC / Helvetica Neue"
+          placeholder="Segoe UI / Microsoft YaHei UI"
           onChange={(e) =>
             update((c) => {
               c.ui.font_family = e.target.value || undefined;
@@ -362,18 +371,6 @@ function AppearanceTab({ draft, update }: TabProps) {
         <span>显示小地图</span>
       </label>
 
-      <label className="prefs-field checkbox">
-        <input
-          type="checkbox"
-          checked={draft.ui.show_toolbar}
-          onChange={(e) =>
-            update((c) => {
-              c.ui.show_toolbar = e.target.checked;
-            })
-          }
-        />
-        <span>显示工具栏</span>
-      </label>
     </div>
   );
 }
@@ -431,7 +428,7 @@ function McpTab({
       <p className="prefs-hint">
         启用后,LLM 客户端(Claude Desktop 等)可通过本机 HTTP 接入,读写思维导图。
         <a
-          href="https://github.com/shishan444/mindmap-app/blob/main/docs/mcp-quickstart.md"
+          href="https://github.com/syd191/mindmap-windows/blob/main/docs/mcp-quickstart.md"
           target="_blank"
           rel="noreferrer"
         >

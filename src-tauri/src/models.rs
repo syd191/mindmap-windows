@@ -124,7 +124,10 @@ impl FileType {
 
     /// 是否需要生成缩略图
     pub fn needs_thumbnail(&self) -> bool {
-        matches!(self, Self::Image | Self::Pdf | Self::Slide | Self::Doc | Self::Sheet)
+        matches!(
+            self,
+            Self::Image | Self::Pdf | Self::Slide | Self::Doc | Self::Sheet
+        )
     }
 }
 
@@ -287,8 +290,6 @@ pub struct UiPrefs {
     pub font_color: Option<String>,
     #[serde(default = "default_true")]
     pub show_minimap: bool,
-    #[serde(default = "default_true")]
-    pub show_toolbar: bool,
 }
 
 fn default_theme() -> String {
@@ -313,7 +314,6 @@ impl Default for UiPrefs {
             font_size: default_font_size(),
             font_color: None,
             show_minimap: true,
-            show_toolbar: true,
         }
     }
 }
@@ -330,7 +330,7 @@ pub struct ReminderPrefs {
     pub snooze_minutes: u32,
     #[serde(default)]
     pub show_modal_when_background: bool,
-    /// 系统通知（macOS 通知中心）。默认开启，用户可在偏好设置中关闭。
+    /// Windows 系统通知。默认开启，用户可在偏好设置中关闭。
     #[serde(default = "default_true")]
     pub system_notification_enabled: bool,
 }
@@ -579,11 +579,7 @@ pub struct ReminderIndex {
 
 impl ReminderIndex {
     pub fn add_or_replace(&mut self, reminder: Reminder) {
-        if let Some(slot) = self
-            .reminders
-            .iter_mut()
-            .find(|r| r.id == reminder.id)
-        {
+        if let Some(slot) = self.reminders.iter_mut().find(|r| r.id == reminder.id) {
             *slot = reminder;
         } else {
             self.reminders.push(reminder);
@@ -659,7 +655,8 @@ impl RecentFiles {
             // 保留所有 pinned + 前 (max - pinned_count) 个非 pinned
             let pinned_count = self.files.iter().filter(|f| f.pinned).count();
             let non_pinned_keep = max.saturating_sub(pinned_count);
-            let mut kept: Vec<RecentFile> = self.files.iter().filter(|f| f.pinned).cloned().collect();
+            let mut kept: Vec<RecentFile> =
+                self.files.iter().filter(|f| f.pinned).cloned().collect();
             let non_pinned: Vec<RecentFile> = self
                 .files
                 .iter()
@@ -879,7 +876,11 @@ mod tests {
         // 但 pinned 计算前可能多于 max-pinned_count
         // 关键验证：pinned 总是保留
         let pinned_count = rf.files.iter().filter(|f| f.pinned).count();
-        assert!(pinned_count >= 2, "pinned 应至少 2 个，实际 {}", pinned_count);
+        assert!(
+            pinned_count >= 2,
+            "pinned 应至少 2 个，实际 {}",
+            pinned_count
+        );
     }
 
     #[test]
@@ -911,7 +912,12 @@ mod tests {
         rf.touch("/b.mmap", "B", 1);
         rf.touch("/c.mmap", "C", 1);
         // max=1，应该只保留 1 个 pinned（A）
-        let pinned_paths: Vec<_> = rf.files.iter().filter(|f| f.pinned).map(|f| f.path.clone()).collect();
+        let pinned_paths: Vec<_> = rf
+            .files
+            .iter()
+            .filter(|f| f.pinned)
+            .map(|f| f.path.clone())
+            .collect();
         assert!(pinned_paths.contains(&"/a.mmap".to_string()));
     }
 
@@ -941,7 +947,10 @@ mod tests {
     #[test]
     fn file_type_from_extension_other() {
         assert!(matches!(FileType::from_extension("zip"), FileType::Other));
-        assert!(matches!(FileType::from_extension("unknown"), FileType::Other));
+        assert!(matches!(
+            FileType::from_extension("unknown"),
+            FileType::Other
+        ));
     }
 
     #[test]

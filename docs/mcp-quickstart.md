@@ -14,14 +14,14 @@
 
 - mindmap-app 已安装并启动(开发版 `npm run tauri dev` 或 release 版)
 - Claude Desktop 已安装
-- macOS 12+(目前只支持 Apple Silicon)
+- Windows 10/11（64 位）
 
 ## 2. 配置 Claude Desktop
 
-打开 Claude Desktop 配置文件(macOS):
+打开 Claude Desktop 配置文件（Windows）:
 
-```bash
-open "~/Library/Application Support/Claude/claude_desktop_config.json"
+```powershell
+notepad "$env:APPDATA\Claude\claude_desktop_config.json"
 ```
 
 如果文件不存在,创建它。然后加入 mindmap server 配置:
@@ -41,7 +41,7 @@ open "~/Library/Application Support/Claude/claude_desktop_config.json"
 
 ## 3. 验证连接
 
-1. **完全退出** Claude Desktop(`Cmd+Q`,不只是关窗口)
+1. **完全退出** Claude Desktop（从系统托盘退出，不只是关窗口）
 2. 重新打开 Claude Desktop
 3. 在对话里问:
 
@@ -76,7 +76,7 @@ curl http://127.0.0.1:23456/health
 
 如果失败:
 - **Connection refused**:mindmap-app 没启动,或 MCP server 启动失败(看 app 日志)
-- **超时**:端口被占用,检查 `lsof -i :23456`
+- **超时**:端口被占用,在 PowerShell 运行 `Get-NetTCPConnection -LocalPort 23456`
 
 直接测试 MCP 协议:
 
@@ -111,54 +111,10 @@ McpStateMirror(前端推送的状态镜像)
 
 ## 8. 反馈
 
-发现问题或想加新 tool,在 GitHub Issues 提:[shishan444/mindmap-app/issues](https://github.com/shishan444/mindmap-app/issues)
+发现问题或想加新 tool，请在 [syd191/mindmap-windows/issues](https://github.com/syd191/mindmap-windows/issues) 提交 Issue。
 
 ---
 
-## 9. 故障排查:App 提示"已损坏,无法打开"
+## 9. Windows 安装提示
 
-### 真正根因(不是 quarantine!)
-
-| 表面 | 真因 |
-|------|------|
-| Chrome 加 `com.apple.quarantine` | **签名损坏**:`codesign --verify` 失败,linker-signed 跟 Resources 不一致 |
-| Gatekeeper 拦截 | **LaunchServices 数据库混乱**:旧版本注册 + 废纸篓残留 |
-| macOS 26 (Tahoe) 报损坏 | 新策略:签名轻微不一致就拒绝(之前能宽容通过) |
-
-### 修复(3 步,按顺序)
-
-```bash
-# 1. 重新 ad-hoc 签名(覆盖损坏的 linker-signed)
-codesign --force --deep --sign - /Applications/mindmap-app.app
-
-# 2. 验证签名(应该 exit 0)
-codesign --verify --deep --strict /Applications/mindmap-app.app
-
-# 3. 清 LaunchServices 数据库 + 废纸篓旧版
-rm -rf ~/.Trash/mindmap-app*.app
-/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/LaunchServices.framework/Versions/A/Support/lsregister \
-  -f /Applications/mindmap-app.app
-```
-
-### 验证
-
-```bash
-open /Applications/mindmap-app.app
-sleep 3
-curl http://127.0.0.1:23456/health  # 应返回 ok
-```
-
-### 还是不行?
-
-```bash
-# 查 macOS unified log 看真实拒绝原因
-log show --predicate 'process == "mindmap-app" OR senderImagePath CONTAINS "mindmap-app"' \
-  --info --last 1m | grep -iE "deny|reject|fail" | head -10
-
-# 极端方案:暂时禁用 Gatekeeper(不推荐长期)
-sudo spctl --master-disable
-```
-
-### 永久避免(开发者侧)
-
-本项目 build 流程已加自动重签(`scripts/sign-app.sh`),开发者跑 `npm run tauri:build` 出来的 .app 不会再有这个问题。普通用户从 Release 下 .dmg 安装仍需手动跑一次上面的修复步骤(因为 Apple Developer 签名 + 公证需要 $99/年,目前未做)。
+当前构建未做商业代码签名。Windows SmartScreen 首次运行可能显示“Windows 已保护你的电脑”，请先核对发布页的 SHA-256，再选择“更多信息 → 仍要运行”。公司批量部署时建议由管理员使用内部证书签名 MSI/NSIS 安装包。

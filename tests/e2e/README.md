@@ -8,12 +8,12 @@
 # 1. 启动 Vite dev server
 npm run dev &
 
-# 2. 启动带远程调试的 Chrome
-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
-  --remote-debugging-port=9333 \
-  --user-data-dir=/tmp/chrome-debug-mindmap \
-  --no-first-run --headless=new --disable-gpu \
-  --window-size=1440,900 'http://localhost:1420/' &
+# 2. 启动带远程调试的 Chrome（PowerShell）
+& "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" `
+  --remote-debugging-port=9333 `
+  --user-data-dir="$env:TEMP\chrome-debug-mindmap" `
+  --no-first-run --headless=new --disable-gpu `
+  --window-size=1440,900 'http://localhost:1420/'
 
 # 3. 安装 ws 依赖（临时）
 npm install --no-save ws
@@ -25,12 +25,12 @@ node tests/e2e/cdp-regression.mjs
 ## 场景覆盖（32 项）
 
 - **MOCK**: Tauri mock 注入成功
-- **P0**: 点击新建按钮 + invoke("new_mmap")
-- **A (6 项)**: 启动渲染验证（me-root / mind 实例 / 工具栏 / 侧边栏 / 搜索 / 状态栏）
+- **P0**: 触发新建动作 + invoke("new_mmap")
+- **A (6 项)**: 启动渲染验证（me-root / mind 实例 / 画布 / 侧边栏 / 搜索 / 状态栏）
 - **B (3 项)**: Tab 多级创建（1/2/3 级）
 - **C (2 项)**: F2 编辑 + Enter 保存
 - **D (5 项)**: 优先级 P0 视觉标记（按钮 / CSS 类 / 全包围边框 / ::before 图标 / 清除）
-- **E (2 项)**: 撤销/重做（Cmd+Z / Cmd+Shift+Z）
+- **E (2 项)**: 撤销/重做（Ctrl+Z / Ctrl+Shift+Z）
 - **F (1 项)**: Enter 创建兄弟节点
 - **G (4 项)**: Tab 切换（大纲/样式/提醒/面板）
 - **H (1 项)**: 搜索框输入

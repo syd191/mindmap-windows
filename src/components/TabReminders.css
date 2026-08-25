@@ -5,174 +5,100 @@
   margin-bottom: 12px;
 }
 
-.rem-add-btn {
-  border: none;
-  background: linear-gradient(180deg, #0cf296 0%, #00c873 100%);
-  box-shadow: 0 0 20px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.35);
-  color: white;
-  padding: 4px 10px;
-  border-radius: 8px;
+.rem-add-btn,
+.rem-save {
+  border: 1px solid var(--accent-deep);
+  border-radius: var(--radius-s);
+  background: var(--accent-deep);
+  color: #fff;
   cursor: pointer;
   font-size: 12px;
 }
-
-.rem-add-btn:hover {
-  filter: brightness(1.1);
-}
+.rem-add-btn { padding: 4px 10px; }
+.rem-add-btn:hover,
+.rem-save:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #10241d; }
 
 .rem-add-form {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px;
-  background: rgba(255,255,255,0.04);
-  border: 1px solid var(--glass-border-soft);
-  box-shadow: var(--glass-highlight);
-  border-radius: 10px;
   margin-bottom: 12px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--surface-3);
 }
 
 .rem-add-form input,
 .rem-add-form select {
   padding: 6px 8px;
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-highlight);
-  border-radius: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  outline: 0;
+  background: var(--surface-1);
+  color: var(--text-1);
   font-size: 12px;
-  font-family: inherit;
-  outline: none;
 }
-
 .rem-add-form input:focus,
-.rem-add-form select:focus {
-  border-color: var(--accent);
-}
+.rem-add-form select:focus { border-color: var(--accent); }
 
-.rem-add-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
+.rem-add-actions { display: flex; justify-content: flex-end; gap: 6px; }
 .rem-cancel,
-.rem-save {
-  padding: 5px 12px;
-  border-radius: 8px;
+.rem-save { padding: 5px 12px; }
+.rem-cancel {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+  color: var(--text-2);
   cursor: pointer;
   font-size: 12px;
-  border: 1px solid transparent;
 }
-
-.rem-cancel {
-  background: transparent;
-  border-color: rgba(0, 224, 127, 0.45);
-  color: var(--text-2);
-}
-
-.rem-save {
-  background: linear-gradient(180deg, #0cf296 0%, #00c873 100%);
-  box-shadow: 0 0 20px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.35);
-  color: white;
-}
-
-.rem-save:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.reminders-empty {
-  margin: 16px 0;
-}
+.rem-save:disabled { opacity: 0.5; cursor: not-allowed; }
+.reminders-empty { margin: 16px 0; }
 
 .rem-list {
   list-style: none;
-  padding: 0;
   margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-
 .rem-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 8px 10px;
-  background: rgba(255,255,255,0.03);
-  border: 1px solid var(--glass-border-soft);
-  border-radius: 10px;
+  border: 1px solid var(--border);
   border-left: 3px solid var(--accent);
+  border-radius: var(--radius-s);
+  background: var(--surface-3);
 }
-
-.rem-item.disabled {
-  opacity: 0.5;
-  border-left-color: var(--text-3);
-}
-
-.rem-item-main {
-  flex: 1;
-  min-width: 0;
-}
-
-.rem-title {
-  font-size: 13px;
-  color: #222;
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rem-meta {
-  font-size: 11px;
-  color: var(--text-2);
-  margin-top: 2px;
-}
-
-.rem-repeat {
-  color: var(--accent);
-}
-
-.rem-item-actions {
-  display: flex;
-  gap: 4px;
-}
-
+.rem-item.disabled { opacity: 0.5; border-left-color: var(--text-3); }
+.rem-item-main { flex: 1; min-width: 0; }
+.rem-title { overflow: hidden; color: var(--text-1); font-size: 13px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.rem-meta { margin-top: 2px; color: var(--text-3); font-size: 11px; }
+.rem-repeat { color: var(--accent); }
+.rem-item-actions { display: flex; gap: 4px; }
 .rem-toggle,
 .rem-del {
-  border: none;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius-s);
   background: transparent;
+  color: var(--text-2);
   cursor: pointer;
   font-size: 14px;
-  padding: 2px 6px;
-  border-radius: 8px;
-  color: var(--text-2);
 }
-
 .rem-toggle:hover,
-.rem-del:hover {
-  background: rgba(255,255,255,0.06);
-}
-
-.rem-del:hover {
-  color: #c00;
-}
-
+.rem-del:hover { background: var(--surface-hover); }
+.rem-del:hover { color: #ff8585; }
 .rem-help {
   margin-top: 16px;
   padding: 8px 10px;
-  background: rgba(255, 210, 92, 0.06);
-  border: 1px solid rgba(255, 210, 92, 0.25);
-  border-radius: 8px;
+  border: 1px solid #5a512f;
+  border-radius: var(--radius-s);
+  background: #2c2920;
+  color: #b7ad83;
   font-size: 11px;
-  color: #8886;
-  color: #6c6c6c;
-}
-
-/* 玻璃化补充:提醒卡时间块/文字层级 */
-.tab-reminders .rem-time, .tab-reminders .rem-card-time {
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.30);
-}
-@media (prefers-reduced-transparency: reduce) {
-  .tab-reminders .rem-add-form, .tab-reminders .rem-card { background-color: #1c1f26; }
 }

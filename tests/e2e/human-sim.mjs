@@ -17,7 +17,7 @@ const TAURI_MOCK = `
       version: "1", last_open_dir: null, last_export_dir: null, last_import_dir: null,
       default_new_file_dir: null, last_opened_file: null,
       window_state: { x: 100, y: 100, width: 1440, height: 900, is_maximized: false, sidebar_width: 280, sidebar_collapsed: false, active_tab: "properties" },
-      ui: { theme: "light", language: "zh-CN", font_family: "", font_size: 14, show_minimap: false, show_toolbar: true },
+      ui: { theme: "light", language: "zh-CN", font_family: "", font_size: 14, show_minimap: false },
       auto_save_interval_sec: 30, recent_files_max: 20,
       reminder: { sound_enabled: true, sound_file: "", default_priority: "P2", snooze_minutes: 5, show_modal_when_background: true, system_notification_enabled: true },
       export: { png_scale: 2, markdown_indent: "  " },
@@ -445,7 +445,7 @@ async function main() {
         await c.humanClick(titlePos.x, titlePos.y);
         await sleep(200);
         // 全选 + 删除
-        await c.humanKey("a", "KeyA", 65, { modifiers: 4 }); // Meta+A
+        await c.humanKey("a", "KeyA", 65, { modifiers: 2 }); // Ctrl+A
         await sleep(100);
         await c.humanKey("Backspace", "Backspace", 8);
         await sleep(200);

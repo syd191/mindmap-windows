@@ -27,11 +27,11 @@
 | Tab 加子节点（多级） | — | — | ✅ B1-B3 | ✅ |
 | F2 编辑 + Enter 保存 | — | — | ✅ C1-C2 | ✅ |
 | 优先级 P0-P3 设置 | ✅ store | — | ✅ D | ✅ |
-| 撤销/重做（Cmd+Z/Shift+Z） | ✅ store | — | ✅ E（修复后） | ✅ |
+| 撤销/重做（Ctrl+Z/Shift+Z） | ✅ store | — | ✅ E（修复后） | ✅ |
 | 拖动改层级（吸附 + ghost） | — | — | ✅ F | ✅ |
 | 双击编辑 | — | — | ✅ | ✅ |
 | Delete 删除节点 | — | — | ✅ | ✅ |
-| 节点折叠/展开（Cmd+.） | — | — | ✅ | ✅ |
+| 节点折叠/展开（Ctrl+.） | — | — | ✅ | ✅ |
 
 ### 文件操作
 
@@ -65,19 +65,19 @@
 | 提醒 CRUD + 重复规则 | ✅ TabReminders | — | ✅ G6 | ✅ |
 | SVG 图标库（4 分类：任务进度/级别/类型/状态） | ✅ TabProperties | — | ✅ D-按钮 | ✅ |
 | 优先级视觉标记（全包围边框 + 外侧 SVG 图标） | ✅ store CSS class | — | ✅ D-边框/D-图标 | ✅ |
-| macOS 系统通知（tauri-plugin-notification） | ✅ reminder_scheduler + capabilities | — | — | ✅ |
+| Windows 系统通知（tauri-plugin-notification） | ✅ reminder_scheduler + capabilities | — | — | ✅ |
 | 偏好设置 Esc 关闭 | — | — | ✅ J2（已加 useEffect keydown） | ✅ |
 
 ### 系统能力
 
 | 功能 | 单元 | 集成 | E2E | 状态 |
 |------|------|------|-----|------|
-| macOS 托盘 + 关闭改隐藏 | — | — | ✅ | ✅ |
+| Windows 托盘 + 关闭改隐藏 | — | — | ✅ | ✅ |
 | 右键上下文菜单 | — | — | ✅ | ✅ |
 | 偏好设置面板 | ✅ PreferencesModal | — | ✅ J1-J2 | ✅ |
-| 全文搜索（Cmd+F） | — | — | ✅ H1 | ✅ |
+| 全文搜索（Ctrl+F） | — | — | ✅ H1 | ✅ |
 | 明暗主题 | — | — | ✅ | ✅ |
-| 自动布局（Cmd+Shift+L） | — | — | ✅ | ✅ |
+| 自动布局（Ctrl+Shift+L） | — | — | ✅ | ✅ |
 | 单例检测 | — | — | ✅ | ✅ |
 | 开发模式 JSONL 日志 | ✅ devLogger + dev_logger | ✅ | ✅ | ✅ |
 
@@ -102,7 +102,7 @@
 | P0 | 新建按钮 + invoke("new_mmap") | evaluate + click | ✅ |
 | A1 | me-root 渲染 | evaluate | ✅ |
 | A2 | mind 实例可用 | evaluate | ✅ |
-| A3 | 工具栏按钮数 ≥ 10 | evaluate | ✅ 18 个 |
+| A3 | 无重复文件工具栏 | evaluate | ✅ 0 个 |
 | A4 | 侧边栏 4 个 tab | evaluate | ✅ |
 | A5 | 搜索框存在 | evaluate | ✅ |
 | A6 | 状态栏存在 | evaluate | ✅ |
@@ -119,18 +119,18 @@
 | D-清除 | 再次点击 P0 清除 | click | ✅ |
 | D2-设置 | 设置 P1 + nodeObj/DOM/store 三方一致 | evaluate | ✅ |
 | D2-保留 | 切换节点后 priority class 保留（回归 BUG 修复） | selectNode + getComputedStyle | ✅ |
-| E1 | Cmd+Z 撤销（节点数验证） | dispatchKeyEvent | ✅ |
-| E2 | Cmd+Shift+Z 重做 | dispatchKeyEvent | ✅ |
+| E1 | Ctrl+Z 撤销（节点数验证） | dispatchKeyEvent | ✅ |
+| E2 | Ctrl+Shift+Z 重做 | dispatchKeyEvent | ✅ |
 | F1 | Enter 创建兄弟节点 | rawKeyDown | ✅ 4→5 |
 | G-大纲/样式/提醒/面板 | sidebar-tab.click + active class 验证 | click + classList | ✅ |
 | H1 | 搜索框 click + insertText | clickPoint + insertText | ✅ |
 | J1 | 偏好设置打开（title 匹配） | click | ✅ 20 个 modal 元素 |
 | J2 | Esc 关闭偏好设置（已加 useEffect keydown） | rawKeyDown | ✅（已修复） |
 | J3-tab | 切换到"提醒" tab | evaluate click | ✅ |
-| J3-存在 | "触发 macOS 系统通知" checkbox 存在 + label 文案正确 | evaluate | ✅ |
+| J3-存在 | "触发 Windows 系统通知" checkbox 存在 + label 文案正确 | evaluate | ✅ |
 | J3-切换 | 点击 checkbox 切换状态 | click + checked 验证 | ✅ |
 | M-渲染 | 节点带 reminder 时渲染沙漏 wrapper | evaluate + setAllReminders | ✅ |
-| M-SVG | 沙漏 SVG 内部多 path(rect/玻璃/沙堆/stream) | DOM querySelector | ✅ |
+| M-SVG | 沙漏 SVG 内部多 path(rect/外壳/沙堆/stream) | DOM querySelector | ✅ |
 | M-状态 | 未来状态显示 hourglass-future class | classList 验证 | ✅ |
 | M-穿透 | pointer-events: none(点击穿透到下层节点) | getComputedStyle | ✅ |
 | M-到期 | 到期状态切换 due class + flow-fast 动画 | classList 验证 | ✅ |

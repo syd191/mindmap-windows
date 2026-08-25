@@ -135,7 +135,7 @@ export default function TabProperties() {
     }
     if (!filePath) {
       alert(
-        "附加文件需要先保存当前文档。\n请按 Cmd+S(或工具栏 💾 按钮)保存后再试。",
+        "附加文件需要先保存当前文档。\n请按 Ctrl+S（或菜单 文件 → 保存）后再试。",
       );
       return;
     }
@@ -241,7 +241,7 @@ export default function TabProperties() {
   const handleReplaceAttached = async () => {
     if (!selectedId || !node.attached_file) return;
     if (!filePath) {
-      alert("替换附件需要先保存当前文档。\n请按 Cmd+S 保存后再试。");
+      alert("替换附件需要先保存当前文档。\n请按 Ctrl+S 保存后再试。");
       return;
     }
     let selected: string | null = null;
@@ -286,7 +286,7 @@ export default function TabProperties() {
     try {
       await invoke("reveal_attached_file", { mmapPath: filePath, nodeId: selectedId });
     } catch (e) {
-      alert("Finder 显示失败: " + e);
+      alert("在文件管理器中显示失败: " + e);
     }
   };
 
@@ -299,8 +299,8 @@ export default function TabProperties() {
   const btnStyle: React.CSSProperties = {
     display: "inline-flex", alignItems: "center", gap: 4,
     padding: "4px 9px", fontSize: 11,
-    border: "1px solid var(--glass-border)", borderRadius: 8,
-    background: "rgba(255,255,255,0.05)", color: "var(--text-2)", cursor: "pointer",
+    border: "1px solid var(--border)", borderRadius: 4,
+    background: "var(--surface-3)", color: "var(--text-2)", cursor: "pointer",
   };
 
   // 优先级设置/清除
@@ -407,8 +407,8 @@ export default function TabProperties() {
                   title="点击移除"
                   style={{
                     display: "flex", alignItems: "center", gap: 3,
-                    padding: "3px 6px", background: "rgba(0,224,127,0.08)",
-                    border: "1px solid rgba(0,224,127,0.25)", borderRadius: 6,
+                    padding: "3px 6px", background: "var(--accent-tint)",
+                    border: "1px solid var(--accent-deep)", borderRadius: 4,
                     cursor: "pointer", fontSize: 11, color: "var(--text-2)",
                   }}
                 >
@@ -421,7 +421,7 @@ export default function TabProperties() {
         )}
 
         {/* SVG 图标选择器(始终展示) */}
-        <div style={{ marginTop: 6, padding: 8, background: "rgba(255,255,255,0.03)", borderRadius: 8, border: "1px solid var(--glass-border-soft)" }}>
+        <div style={{ marginTop: 6, padding: 8, background: "var(--surface-1)", borderRadius: 6, border: "1px solid var(--border)" }}>
           {ICON_CATEGORIES.map((cat) => (
             <div key={cat.label} style={{ marginBottom: 8 }}>
               <div style={{ fontSize: 11, color: "var(--text-3)", marginBottom: 4, fontWeight: 600 }}>
@@ -438,9 +438,9 @@ export default function TabProperties() {
                         style={{
                           width: 32, height: 32, display: "flex",
                           alignItems: "center", justifyContent: "center",
-                          border: selected ? "2px solid var(--accent)" : "1px solid var(--glass-border-soft)",
-                          borderRadius: 6, cursor: "pointer",
-                          background: selected ? "rgba(0,224,127,0.12)" : "rgba(255,255,255,0.04)",
+                          border: selected ? "2px solid var(--accent)" : "1px solid var(--border)",
+                          borderRadius: 4, cursor: "pointer",
+                          background: selected ? "var(--accent-tint)" : "var(--surface-3)",
                           transition: "all 0.1s",
                         }}
                       >
@@ -460,7 +460,7 @@ export default function TabProperties() {
 
         {/* 已附加文件信息 + 操作 */}
         {node.attached_file ? (
-          <div style={{ padding: 10, background: "rgba(0,224,127,0.05)", border: "1px solid rgba(0,224,127,0.18)", borderRadius: 8, marginBottom: 6 }}>
+          <div style={{ padding: 10, background: "var(--surface-3)", border: "1px solid var(--accent-deep)", borderRadius: 6, marginBottom: 6 }}>
             <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-1)", marginBottom: 4 }}>
               {node.attached_file.original_name}
             </div>
@@ -468,14 +468,14 @@ export default function TabProperties() {
               {formatSize(node.attached_file.size_bytes)} · {node.attached_file.ext.toUpperCase()}
             </div>
             <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-              <button onClick={handleOpenAttached} title="用系统工具打开" style={{ ...btnStyle, background: "rgba(0,224,127,0.14)", borderColor: "rgba(0,224,127,0.35)", color: "var(--accent)" }}>
+              <button onClick={handleOpenAttached} title="用系统工具打开" style={{ ...btnStyle, background: "var(--accent-tint)", borderColor: "var(--accent-deep)", color: "var(--accent)" }}>
                 <ExternalLink size={12} /> 打开
               </button>
               <button onClick={handleReplaceAttached} title="替换文件" style={btnStyle}>
                 <Upload size={12} /> 替换
               </button>
-              <button onClick={handleReveal} title="在 Finder 中显示" style={btnStyle}>
-                <FolderOpen size={12} /> Finder
+              <button onClick={handleReveal} title="在文件管理器中显示" style={btnStyle}>
+                <FolderOpen size={12} /> 文件位置
               </button>
               <button onClick={handleRemoveAttached} title="移除附件" style={{ ...btnStyle, color: "#ff8585" }}>
                 <Trash2 size={12} /> 移除
@@ -485,7 +485,7 @@ export default function TabProperties() {
         ) : null}
 
         {/* 文件类型选择器(点击 → 弹文件选择器) */}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 4, padding: 8, background: "rgba(0,0,0,0.18)", borderRadius: 10, border: "1px solid var(--glass-border-soft)" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 4, padding: 8, background: "var(--surface-1)", borderRadius: 6, border: "1px solid var(--border)" }}>
           {fileTypeFilters.map(({ type, label, Icon, exts, color }) => (
             <button
               key={type}
@@ -494,13 +494,12 @@ export default function TabProperties() {
               style={{
                 width: 34, height: 34, display: "flex",
                 alignItems: "center", justifyContent: "center",
-                border: `1px solid ${color}55`, borderRadius: 8,
-                cursor: "pointer", background: `${color}1a`,
-                boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08)",
+                border: `1px solid ${color}88`, borderRadius: 4,
+                cursor: "pointer", background: "var(--surface-3)",
                 transition: "all 0.15s",
               }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = `${color}30`; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = `${color}1a`; }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = "var(--surface-hover)"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = "var(--surface-3)"; }}
             >
               <Icon size={17} color={color} />
             </button>

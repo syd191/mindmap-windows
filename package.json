@@ -1,23 +1,32 @@
 {
   "name": "mindmap-app",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
+  "homepage": "https://github.com/syd191/mindmap-windows",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/syd191/mindmap-windows.git"
+  },
+  "bugs": {
+    "url": "https://github.com/syd191/mindmap-windows/issues"
+  },
   "type": "module",
   "scripts": {
-    "precheck": "bash scripts/precheck.sh",
-    "predev": "bash scripts/precheck.sh",
+    "precheck": "node scripts/precheck.mjs",
+    "predev": "node scripts/precheck.mjs",
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "pretauri": "bash scripts/precheck.sh",
+    "pretauri": "node scripts/precheck.mjs",
     "tauri": "tauri",
-    "tauri:build": "tauri build && bash scripts/sign-app.sh",
+    "tauri:build": "tauri build --bundles nsis,msi",
+    "tauri:build:windows": "tauri build --bundles nsis,msi",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:fe": "vitest run",
-    "test:be": "export PATH=\"$HOME/.cargo/bin:$PATH\" && cd src-tauri && cargo test",
-    "test:integration": "export PATH=\"$HOME/.cargo/bin:$PATH\" && cd src-tauri && cargo test --test '*'",
+    "test:be": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "test:integration": "cargo test --manifest-path src-tauri/Cargo.toml --test integration",
     "test:all": "npm run test:fe && npm run test:be && npm run build",
     "test:regression": "npm run test:all",
     "test:watch:all": "concurrently -n fe,be -c blue,green \"vitest\" \"cd src-tauri && (cargo watch -x test -w src 2>/dev/null || echo '[skip] cargo-watch 未安装：cargo install cargo-watch')\"",
@@ -28,7 +37,9 @@
     "@tauri-apps/plugin-dialog": "^2.7.1",
     "@tauri-apps/plugin-fs": "^2.5.1",
     "@tauri-apps/plugin-opener": "^2",
+    "fast-xml-parser": "^5.11.0",
     "html-to-image": "^1.11.13",
+    "jszip": "^3.10.1",
     "lucide-react": "^1.25.0",
     "mind-elixir": "^5.14.0",
     "react": "^19.1.0",
@@ -56,7 +67,6 @@
     "vitest": "^4.1.10"
   },
   "allowScripts": {
-    "esbuild@0.28.1": true,
-    "fsevents@2.3.3": true
+    "esbuild@0.28.1": true
   }
 }
